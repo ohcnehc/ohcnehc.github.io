@@ -1,0 +1,935 @@
+<!-- App_musica: Reto de música y Estudio libre -->
+<style>
+  body { background: #fff1d6; overflow: hidden; }
+  main { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 1.6vh; padding: 0 2.4vw 2.4vh; }
+  button { font: inherit; border: 0; background: none; padding: 0; touch-action: none; }
+  button:focus-visible { outline: 5px solid #17808a; outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  #pide { display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 58px; padding: 7px 20px; border-radius: 30px; background: #a3305f; color: #fff; font: 600 clamp(18px, 2.3vw, 28px)/1.15 Fredoka, sans-serif; text-align: center; }
+  #pide svg { width: 30px; height: 30px; flex: none; }
+  #pide.turno { background: #ffd23f; color: #12343b; }
+  #pide.turno svg path:first-child { fill: #12343b; } #pide.turno svg path:last-child { stroke: #12343b; }
+
+  /* El escenario */
+  #escena { position: relative; overflow: hidden; border-radius: 34px; background: radial-gradient(ellipse 60% 26% at 50% 100%, #8a4a7d, transparent), linear-gradient(#35204d, #5b2f63); }
+  #escena::before { content: ''; position: absolute; inset: 0 0 auto; height: 34px; background: radial-gradient(circle at 50% 0, #d94f7f 33px, transparent 34px) 0 0 / 66px 34px; }
+  #cima { position: absolute; z-index: 2; top: 26px; left: 2.4vw; right: 2.4vw; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; }
+  #vega { width: clamp(52px, 11vh, 92px); aspect-ratio: 1; }
+  #vega svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  #vega .batuta { transform-origin: 82px 66px; }
+  .suena #vega .batuta, .fiesta #vega .batuta { animation: dirigir .55s ease-in-out infinite alternate; }
+  @keyframes dirigir { from { transform: rotate(-24deg); } to { transform: rotate(26deg); } }
+  #vega.salta { animation: saltar .7s ease-out; }
+  @keyframes saltar { 40% { transform: translateY(-14px) rotate(180deg) scale(1.2); } 100% { transform: rotate(360deg); } }
+  #luces { display: flex; gap: clamp(6px, 1vw, 14px); }
+  #luces i { width: clamp(20px, 3vw, 34px); aspect-ratio: 1; border-radius: 50%; border: 4px solid #b58fc0; }
+  #luces i.bien { background: #ffd23f; border-color: #ffd23f; box-shadow: 0 0 18px #ffd23f; animation: inflar .5s; }
+  @keyframes inflar { 50% { transform: scale(1.5); } }
+  .boton { min-height: 56px; padding: 6px 24px; border-radius: 30px; background: #ffd23f; box-shadow: 0 6px 0 #d99a1c; color: #12343b; font: 600 clamp(19px, 2.2vw, 26px)/1.1 Fredoka, sans-serif; }
+  .boton:active, .util:active { transform: translateY(4px); }
+  #otra { justify-self: end; display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 5px 18px 5px 12px; font-size: clamp(16px, 1.9vw, 22px); }
+  #otra svg { width: 30px; height: 30px; }
+  #otra:disabled { visibility: hidden; }
+
+  /* La banda: cada barra del xilófono es una nota y tiene su animal */
+  #banda { position: absolute; left: 2.4vw; right: 2.4vw; top: calc(36px + 11vh); bottom: 0; display: flex; justify-content: center; align-items: flex-end; gap: clamp(3px, 1vw, 16px); }
+  .barra { flex: 1 1 0; min-width: 0; max-width: 175px; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; color: #12343b; cursor: pointer; }
+  .barra > svg { width: 100%; min-height: 0; max-height: 46%; flex: 0 1 auto; aspect-ratio: 1; margin-bottom: -5%; position: relative; z-index: 1; overflow: visible; transform-origin: 50% 90%; }
+  .tabla { width: 100%; flex: none; border-radius: 18px 18px 0 0; background: var(--c); box-shadow: inset 0 -100px 60px -60px rgba(18, 20, 59, .28), inset 0 5px 0 rgba(255, 255, 255, .4); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 12px; }
+  .tabla b { padding: 0 .5em; border-radius: 1em; background: #fff; font: 600 clamp(14px, 2vw, 25px)/1.5 Fredoka, sans-serif; }
+  .canta { display: none; }
+  .barra.on .canta { display: inline; }
+  .barra.on > svg { animation: cantar .4s ease-out; }
+  .barra.on .tabla { filter: brightness(1.18); box-shadow: 0 0 34px 8px var(--c), inset 0 0 0 6px #fff; }
+  @keyframes cantar { 40% { transform: scale(1.16, 1.22) translateY(-5%); } }
+  .barra.no > svg { animation: negar .4s; }
+  @keyframes negar { 20%, 60% { transform: translateX(-8px) rotate(-6deg); } 40%, 80% { transform: translateX(8px) rotate(6deg); } }
+  @keyframes latir { to { box-shadow: 0 0 26px 7px #fff, inset 0 0 0 7px #fff; } }
+  .barra.pista .tabla { box-shadow: 0 0 20px 5px #fff, inset 0 0 0 6px #fff; animation: latir .55s infinite alternate; }
+  .fiesta .barra > svg { animation: bailar .5s ease-in-out infinite alternate; }
+  .fiesta .barra:nth-child(2n) > svg { animation-direction: alternate-reverse; }
+  @keyframes bailar { from { transform: rotate(-9deg); } to { transform: rotate(9deg) translateY(-5%); } }
+  .espera .barra { cursor: default; }
+
+  /* Empezar y elegir canción */
+  #telon { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; padding: 38px 2.4vw 2vh; background: rgba(45, 24, 66, .72); }
+  #empezar { display: flex; align-items: center; gap: 16px; min-height: 92px; padding: 10px 44px 10px 30px; border-radius: 50px; font-size: clamp(28px, 4vw, 44px); animation: respirar 1s ease-in-out infinite alternate; }
+  #empezar svg { width: 58px; height: 58px; }
+  @keyframes respirar { to { transform: scale(1.06); } }
+  #canciones { width: 100%; max-width: 980px; height: 100%; max-height: 620px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: clamp(7px, 1.6vh, 18px) clamp(7px, 1.6vw, 20px); }
+  #canciones button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 0; border-radius: 26px; background: #fff6e3; box-shadow: 0 6px 0 #dcae72; padding: 6px; font: 600 clamp(14px, 2.1vw, 24px)/1.1 Fredoka, sans-serif; color: #12343b; }
+  #canciones svg { flex: 0 1 100px; min-height: 0; width: 100%; }
+
+  /* Nivel 2: el tambor */
+  #ritmo { position: absolute; left: 3vw; right: 3vw; top: calc(40px + 11vh); bottom: 2.4vh; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; }
+  #pista { position: relative; width: min(100%, 860px); height: clamp(54px, 13vh, 100px); border-radius: 60px; background: rgba(255, 255, 255, .13); }
+  #pista i { position: absolute; top: 50%; width: clamp(28px, 7.4vh, 58px); aspect-ratio: 1; border-radius: 50%; translate: -50% -50%; border: 5px solid #d6b7de; }
+  #pista i.on { background: #ffd23f; border-color: #ffd23f; box-shadow: 0 0 20px #ffd23f; animation: inflar .3s; }
+  #pista i.mia { background: #6fd08c; border-color: #6fd08c; animation: inflar .3s; }
+  #pista i.pista { background: #fff; border-color: #fff; box-shadow: 0 0 22px 5px #fff; }
+  #pista s { position: absolute; top: 22%; bottom: 22%; width: 4px; margin-left: -2px; border-radius: 2px; background: rgba(255, 255, 255, .22); }
+  #pista u { position: absolute; bottom: -13px; width: 10px; height: 18px; margin-left: -5px; border-radius: 5px; background: #6fd08c; }
+  #aguja { position: absolute; z-index: 1; top: -12px; bottom: -12px; width: 8px; margin-left: -4px; border-radius: 4px; background: #ff7f9f; box-shadow: 0 0 14px #ff7f9f; }
+  #aguja::before { content: ''; position: absolute; left: 50%; top: -8px; width: 24px; height: 24px; margin-left: -12px; border-radius: 50%; background: #ff7f9f; }
+  #tambor { width: min(58vh, 76vw, 440px); flex: 0 1 440px; min-height: 0; }
+  #tambor svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  #tambor .canta { display: none; } #tambor.on .canta { display: inline; }
+  #tambor.on .parche { fill: #ffd23f; }
+  #tambor.on .palos { transform: translateY(9px); }
+  #tambor.on { animation: golpe .16s; }
+  @keyframes golpe { 50% { transform: scale(1.04, .95); } }
+  .espera #tambor { cursor: default; }
+
+  /* Nivel 5: las notas que caen */
+  .caen #banda { top: auto; height: 38%; }
+  .caen .barra > svg { max-height: 62%; }
+  .caen .tabla { height: 44% !important; padding-bottom: 6px; }
+  #lluvia { position: absolute; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; }
+  #lluvia i { position: absolute; left: 0; top: 0; border-radius: 50%; background: var(--c); border: 4px solid #fff; will-change: transform; display: grid; place-items: center; }
+  #lluvia i svg { width: 62%; }
+  #lluvia i.ya { box-shadow: 0 0 22px 6px #fff; }
+
+  /* Estudio libre */
+  #estudio { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(190px, 21vw, 264px); gap: 1.6vh 1.8vw; }
+  #hoja { min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 1.2vh; border-radius: 30px; padding: 14px; background: linear-gradient(#35204d, #5b2f63); }
+  #tabla { min-height: 0; display: grid; grid-template-columns: clamp(42px, 6.4vw, 84px) minmax(0, 1fr); gap: 8px; }
+  #voces, #cuadros { min-height: 0; display: grid; gap: 4px; }
+  #voces { grid-auto-rows: minmax(0, 1fr); }
+  #voces button { min-height: 0; border-radius: 14px; background: var(--c); display: flex; align-items: center; justify-content: center; color: #12343b; }
+  #voces svg { height: 100%; width: 100%; overflow: visible; }
+  #voces button.on { box-shadow: 0 0 0 4px #fff; filter: brightness(1.15); } #voces button.on .canta { display: inline; }
+  #cuadros { touch-action: none; cursor: pointer; }
+  #cuadros div { position: relative; border-radius: 10px; background: rgba(255, 255, 255, .13); }
+  #cuadros div.par { background: rgba(255, 255, 255, .22); }
+  #cuadros div.pasa { background: rgba(255, 255, 255, .42); }
+  #cuadros div.puesta { background: var(--c); box-shadow: inset 0 4px 0 rgba(255, 255, 255, .4), inset 0 0 0 2px rgba(255, 255, 255, .5); }
+  #cuadros div.puesta.pasa { box-shadow: 0 0 16px 4px #fff; z-index: 1; animation: inflar2 .25s; }
+  @keyframes inflar2 { 50% { transform: scale(1.12); } }
+  #cuadros div.otras::after { content: ''; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -4.5px; border-radius: 50%; background: #f3d3ea; opacity: .75; }
+  #cuadros div.puesta.otras::after { background: #12343b; }
+  #trozos { display: flex; justify-content: center; gap: 12px; }
+  #trozos button { min-width: 64px; min-height: 44px; border-radius: 22px; background: rgba(255, 255, 255, .2); color: #fff; font: 600 22px/1 Fredoka, sans-serif; }
+  #trozos button[aria-pressed=true] { background: #ffd23f; color: #12343b; }
+  #trozos button.con::after { content: ''; display: inline-block; width: 10px; height: 10px; margin-left: 7px; border-radius: 50%; background: currentColor; }
+  #mandos { min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 1.4vh; }
+  #instrumentos, #botones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.4vh 10px; }
+  #botones { grid-template-columns: repeat(6, minmax(0, 1fr)); } #botones .util { grid-column: span 2; } #botones #deshacer, #botones #vaciar { grid-column: span 3; }
+  #instrumentos [data-id=tambores] { grid-column: 1 / -1; }
+  .util { position: relative; display: grid; place-items: center; min-width: 0; height: clamp(44px, 9.6vh, 78px); border-radius: 20px; background: #fff6e3; box-shadow: 0 5px 0 #dcae72; }
+  .util svg { width: 74%; height: 78%; min-height: 0; }
+  .util[aria-pressed=true] { background: #ffd23f; box-shadow: 0 5px 0 #d99a1c, 0 0 0 4px #12343b; }
+  #instrumentos .util.con::after { content: ''; position: absolute; right: 6px; top: 6px; width: 13px; height: 13px; border-radius: 50%; background: #3fa648; border: 2px solid #fff; }
+  #instrumentos .util.on svg { animation: cantar .25s; }
+  #botones #tocar { grid-column: 1 / -1; background: #6fd08c; box-shadow: 0 6px 0 #35935a; }
+  #botones #tocar.on { background: #ff9170; box-shadow: 0 6px 0 #c9553a; }
+  #tocar svg { width: 60px; }
+  #grabar[aria-pressed=true] { background: #ffd0c9; box-shadow: 0 5px 0 #d1493a, 0 0 0 4px #d1493a; }
+  .util:disabled { opacity: .45; }
+
+  @media (orientation: portrait) {
+    main { padding: 0 3vw 2vh; }
+    #empezar { min-height: 80px; }
+    #banda { top: calc(50px + 20vh); }
+    .caen #banda { height: 30%; }
+    #canciones { max-height: 760px; }
+    #estudio { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+    #instrumentos { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; } #botones { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+    #instrumentos [data-id=tambores], #botones .util, #botones #deshacer, #botones #vaciar { grid-column: auto; } #botones #tocar { grid-column: span 2; order: -1; }
+    .util { height: clamp(44px, 7vh, 78px); }
+  }
+  @media (max-width: 480px) { #hoja { padding: 9px; border-radius: 22px; } #otra span { display: none; } #otra { padding: 5px 12px; } #luces i { border-width: 3px; } .util { border-radius: 14px; } .tabla { border-radius: 12px 12px 0 0; padding-bottom: 8px; } .tabla b { padding: 0 .3em; } #lluvia i { border-width: 3px; } #trozos button { min-width: 54px; } }
+  @media (max-height: 420px) {
+    main { gap: 8px; padding-bottom: 8px; }
+    #pide { min-height: 36px; padding: 2px 14px; font-size: 17px; } #pide svg { width: 22px; height: 22px; }
+    #escena { border-radius: 22px; } #escena::before { height: 14px; background-size: 28px 14px; background-image: radial-gradient(circle at 50% 0, #d94f7f 13px, transparent 14px); }
+    #cima { top: 10px; } #vega { width: 46px; } #otra { min-height: 44px; }
+    #banda { top: 46px; } .tabla b { font-size: 14px; } .tabla { padding-bottom: 5px; } .caen #banda { height: 42%; }
+    #telon { padding: 18px 2vw 10px; } #empezar { min-height: 70px; } #canciones button { flex-direction: row; border-radius: 16px; font-size: 16px; box-shadow: 0 4px 0 #dcae72; } #canciones svg { flex: 0 0 42px; height: 42px; }
+    #ritmo { top: 56px; bottom: 4px; flex-direction: row; gap: 3vw; } #pista { flex: 1; } #tambor { width: 32vw; flex: none; height: 100%; }
+    #estudio { grid-template-columns: minmax(0, 1fr) 236px; gap: 8px 12px; } #hoja { padding: 7px; gap: 5px; border-radius: 18px; grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) 44px; } #trozos { flex-direction: column; gap: 6px; } #trozos button { min-width: 0; min-height: 44px; font-size: 18px; border-radius: 14px; } #trozos button.con::after { width: 7px; height: 7px; margin-left: 3px; }
+    #voces, #cuadros { gap: 2px; } #cuadros div, #voces button { border-radius: 6px; } #tabla { gap: 5px; }
+    #mandos { gap: 6px; } #instrumentos, #botones { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; } #botones .util, #botones #deshacer { grid-column: auto; } #instrumentos [data-id=tambores], #botones #vaciar { grid-column: span 2; } #botones #tocar { grid-column: span 2; order: -1; } .util { height: clamp(40px, 13.6vh, 48px); border-radius: 13px; box-shadow: 0 3px 0 #dcae72; }
+  }
+  @media (hover: hover) { .boton:hover, .util:not(:disabled):hover, #canciones button:hover { filter: brightness(1.05); } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+<main>
+  <button id="pide"></button>
+</main>
+<script>
+{
+  const $ = s => document.querySelector(s);
+  const todos = s => [...document.querySelectorAll(s)];
+  const entre = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const uno = lista => lista[entre(0, lista.length - 1)];
+  const espera = ms => new Promise(r => setTimeout(r, ms));
+  const svg = (dentro, caja = '0 0 100 100') => `<svg viewBox="${caja}" aria-hidden="true">${dentro}</svg>`;
+  const linea = (d, c = '#12343b', g = 8) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${g}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const animar = (el, clase) => { el.classList.remove(clase); void el.getBoundingClientRect(); el.classList.add(clase); };
+  const decir = texto => Vega.decir(texto);
+
+  /* ---------- SONIDO: todo se fabrica aquí, sin archivos de audio ---------- */
+  let audio = null, salida = null, ruido = null, aplazado = null;
+  const abrirAudio = () => {
+    if (audio) return;
+    try {
+      /* En iPad, para que suene aunque esté puesto el modo silencio. */
+      if (navigator.audioSession) navigator.audioSession.type = 'playback';
+    } catch (e) {}
+    try {
+      audio = new (window.AudioContext || window.webkitAudioContext)();
+      const freno = audio.createDynamicsCompressor();
+      salida = audio.createGain();
+      salida.gain.value = .8;
+      salida.connect(freno).connect(audio.destination);
+      ruido = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
+      const d = ruido.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      audio.onstatechange = () => { if (audio.state === 'running' && aplazado) { const f = aplazado; aplazado = null; f(); } };
+    } catch (e) { audio = null; }
+  };
+  const despertar = () => { abrirAudio(); if (audio && audio.state !== 'running') audio.resume().catch(() => {}); };
+  /* Los navegadores solo dejan sonar tras un toque; cada uno lo cuenta en un momento distinto. */
+  ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(e => addEventListener(e, despertar, true));
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { if (parar) parar(); if (audio) audio.suspend().catch(() => {}); }
+    else despertar();
+  });
+
+  const hz = semitonos => 261.63 * 2 ** (semitonos / 12);
+  const volumen = (t, pico, sube, dura) => {
+    const g = audio.createGain();
+    g.gain.setValueAtTime(.0001, t);
+    g.gain.exponentialRampToValueAtTime(pico, t + sube);
+    g.gain.exponentialRampToValueAtTime(.0001, t + dura);
+    g.connect(salida);
+    return g;
+  };
+  /* Notas largas: suben, se mantienen y se apagan. */
+  const sostenido = (t, pico, sube, dura) => {
+    const g = audio.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(pico, t + sube);
+    g.gain.setValueAtTime(pico * .85, t + dura * .7);
+    g.gain.linearRampToValueAtTime(0, t + dura);
+    g.connect(salida);
+    return g;
+  };
+  const onda = (tipo, f, t, dura, destino) => { const o = audio.createOscillator(); o.type = tipo; o.frequency.setValueAtTime(f, t); o.connect(destino); o.start(t); o.stop(t + dura + .05); return o; };
+  const filtro = (tipo, f, q, destino) => { const b = audio.createBiquadFilter(); b.type = tipo; b.frequency.value = f; b.Q.value = q; b.connect(destino); return b; };
+  const soplo = (t, dura, destino) => { const s = audio.createBufferSource(); s.buffer = ruido; s.connect(destino); s.start(t, Math.random() * .4); s.stop(t + dura + .02); };
+
+  const cuerdas = {};
+  const cuerda = f => cuerdas[f] = cuerdas[f] || (() => {
+    const n = Math.round(audio.sampleRate / f), b = audio.createBuffer(1, audio.sampleRate * 1.1 | 0, audio.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = i < n ? Math.random() * 2 - 1 : .498 * (d[i - n] + d[i - n + (i > n ? -1 : 0)]);
+    for (let i = 0; i < 400; i++) d[d.length - 1 - i] *= i / 400;
+    return b;
+  })();
+
+  /* s: semitonos desde el do. v: fuerza, 1 lo normal. */
+  const SONIDOS = {
+    xilofono: (s, t, v) => { const f = hz(s + 12); onda('sine', f, t, .9, volumen(t, .34 * v, .004, .9)); onda('sine', f * 3.93, t, .16, volumen(t, .11 * v, .002, .16)); },
+    piano: (s, t, v) => { const f = hz(s); onda('triangle', f, t, 1.2, volumen(t, .3 * v, .006, 1.2)); onda('sine', f * 2, t, .7, volumen(t, .12 * v, .004, .7)); onda('sine', f * 3, t, .35, volumen(t, .06 * v, .003, .35)); },
+    guitarra: (s, t, v) => { const g = audio.createGain(), b = audio.createBufferSource(); g.gain.value = .55 * v; g.connect(salida); b.buffer = cuerda(hz(s)); b.connect(g); b.start(t); },
+    flauta: (s, t, v) => { const f = hz(s + 12), g = sostenido(t, .19 * v, .05, .5), o = onda('sine', f, t, .5, g), vib = audio.createGain(); onda('sine', 5.5, t, .5, vib); vib.gain.value = f * .007; vib.connect(o.frequency); onda('sine', f * 2, t, .5, sostenido(t, .03 * v, .05, .45)); soplo(t, .16, filtro('bandpass', f * 1.5, 2, volumen(t, .05 * v, .02, .16))); },
+    trompeta: (s, t, v) => { const f = hz(s), b = filtro('lowpass', 500, 1, sostenido(t, .13 * v, .03, .42)); b.frequency.setValueAtTime(500, t); b.frequency.linearRampToValueAtTime(f * 7, t + .07); b.frequency.linearRampToValueAtTime(f * 4, t + .4); onda('sawtooth', f, t, .42, b); onda('sawtooth', f * 1.004, t, .42, b); },
+    /* Animales que cantan "la": una voz con las resonancias de la boca. Los pequeños tienen la boca más chica. */
+    coro: (s, t, v) => {
+      const f = hz(s), boca = 1 + s / 40, g = sostenido(t, v, .04, .46);
+      [[760, 6, .5], [1250, 8, .28], [2700, 9, .1]].forEach(([r, q, a]) => {
+        const nivel = audio.createGain(); nivel.gain.value = a; nivel.connect(g);
+        const b = filtro('bandpass', r * boca, q, nivel);
+        const o = onda('sawtooth', f * .92, t, .46, b);
+        o.frequency.exponentialRampToValueAtTime(f, t + .06);
+      });
+      onda('sine', f, t, .46, sostenido(t, .1 * v, .04, .46));
+    },
+    bombo: (s, t, v) => { const o = onda('sine', 150, t, .32, volumen(t, .75 * v, .004, .32)); o.frequency.exponentialRampToValueAtTime(52, t + .13); onda('triangle', 210, t, .06, volumen(t, .22 * v, .002, .06)); },
+    caja: (s, t, v) => { soplo(t, .17, filtro('highpass', 1500, .7, volumen(t, .32 * v, .002, .17))); onda('triangle', 195, t, .1, volumen(t, .25 * v, .002, .1)); },
+    platillo: (s, t, v) => soplo(t, .09, filtro('highpass', 7000, .7, volumen(t, .2 * v, .002, .09))),
+    palmas: (s, t, v) => [0, .012, .026].forEach((r, i) => soplo(t + r, .09, filtro('bandpass', 1300, 1.4, volumen(t + r, (i === 2 ? .5 : .28) * v, .002, i === 2 ? .12 : .02))))
+  };
+  const sonar = (que, s = 0, cuando = 0, v = 1) => {
+    if (!audio) return;
+    if (audio.state !== 'running') { if (!cuando) aplazado = () => sonar(que, s, 0, v); return; }
+    try { SONIDOS[que](s, Math.max(cuando, audio.currentTime + .002), v); } catch (e) {}
+  };
+
+  /* ---------- LA BANDA ---------- */
+  const ojos = (y, d) => `<circle cx="${50 - d}" cy="${y}" r="5" fill="#12343b"/><circle cx="${50 + d}" cy="${y}" r="5" fill="#12343b"/><circle cx="${52 - d}" cy="${y - 2}" r="1.7" fill="#fff"/><circle cx="${52 + d}" cy="${y - 2}" r="1.7" fill="#fff"/>`;
+  const morro = (y, c) => `<ellipse cx="50" cy="${y + 4}" rx="15" ry="11" fill="${c}"/><ellipse cx="50" cy="${y}" rx="5" ry="3.6" fill="#12343b"/><path d="M43 ${y + 6}q3.5 5 7 0 3.5 5 7 0" fill="none" stroke="#12343b" stroke-width="2.6" stroke-linecap="round"/>`;
+  const cara = c => `<ellipse cx="50" cy="55" rx="33" ry="30" fill="${c}"/>`;
+  const canta = y => `<g class="canta"><ellipse cx="50" cy="${y}" rx="11" ry="12" fill="#5c1524"/><ellipse cx="50" cy="${y + 6}" rx="7" ry="5" fill="#f27a86"/></g>`;
+  const ANIMALES = {
+    elefante: '<path d="M22 24Q0 22 4 50T28 72ZM78 24Q100 22 96 50T72 72Z" fill="#8fa3b5"/><path d="M22 34Q10 34 12 50T26 62ZM78 34Q90 34 88 50T74 62Z" fill="#f3b8c0"/><ellipse cx="50" cy="48" rx="30" ry="31" fill="#a9bccb"/>' + ojos(43, 13) + canta(74) + '<path d="M42 52Q50 47 58 52 57 70 61 78 65 83 70 79L74 86Q62 95 53 85 44 74 42 52Z" fill="#8fa3b5"/>',
+    oso: '<circle cx="24" cy="29" r="13" fill="#9a6236"/><circle cx="76" cy="29" r="13" fill="#9a6236"/><circle cx="24" cy="29" r="6" fill="#e0ae7c"/><circle cx="76" cy="29" r="6" fill="#e0ae7c"/>' + cara('#9a6236') + ojos(50, 14) + morro(62, '#f0cba2') + canta(75),
+    leon: '<path d="M50 8 62 17 76 14 80 28 93 34 89 48 97 60 86 69 85 83 71 84 62 95 50 89 38 95 29 84 15 83 14 69 3 60 11 48 7 34 20 28 24 14 38 17Z" fill="#c9682a" stroke="#c9682a" stroke-width="5" stroke-linejoin="round"/><circle cx="50" cy="53" r="29" fill="#f6c04f"/>' + ojos(47, 13) + morro(59, '#fff0cf') + canta(72),
+    perro: cara('#e9b872') + '<path d="M22 28Q4 32 9 62q3 12 13 6 8-20 12-38ZM78 28q18 4 13 34-3 12-13 6-8-20-12-38Z" fill="#8f5a30"/>' + ojos(49, 13) + morro(61, '#fff3df') + canta(75),
+    gato: '<path d="M20 46 20 14 44 28ZM80 46 80 14 56 28Z" fill="#f08a4b" stroke="#f08a4b" stroke-width="5" stroke-linejoin="round"/><path d="M26 32V22l9 7ZM74 32V22l-9 7Z" fill="#ffd0ae"/>' + cara('#f08a4b') + '<path d="M50 26v10M41 27l2 8M59 27l-2 8" stroke="#c9602a" stroke-width="4" stroke-linecap="round"/><path d="M8 58l14 2M9 69l13-3M92 58l-14 2M91 69l-13-3" stroke="#fff" stroke-width="2" stroke-linecap="round"/>' + ojos(51, 14) + morro(62, '#ffe6d3') + canta(75),
+    conejo: '<ellipse cx="36" cy="25" rx="10" ry="24" fill="#f3f0ea"/><ellipse cx="64" cy="25" rx="10" ry="24" fill="#f3f0ea"/><ellipse cx="36" cy="26" rx="4.5" ry="16" fill="#f5a7a0"/><ellipse cx="64" cy="26" rx="4.5" ry="16" fill="#f5a7a0"/><ellipse cx="50" cy="63" rx="31" ry="27" fill="#f3f0ea"/><circle cx="29" cy="70" r="5" fill="#f5a7a0"/><circle cx="71" cy="70" r="5" fill="#f5a7a0"/>' + ojos(59, 13) + '<ellipse cx="50" cy="68" rx="4.5" ry="3.5" fill="#e8543f"/><path d="M43 73q3.5 5 7 0 3.5 5 7 0" fill="none" stroke="#12343b" stroke-width="2.6" stroke-linecap="round"/>' + canta(79),
+    rana: '<circle cx="30" cy="28" r="15" fill="#5fb04a"/><circle cx="70" cy="28" r="15" fill="#5fb04a"/><ellipse cx="50" cy="57" rx="37" ry="28" fill="#5fb04a"/><ellipse cx="50" cy="68" rx="26" ry="14" fill="#b9e08a"/><circle cx="30" cy="27" r="9" fill="#fff"/><circle cx="70" cy="27" r="9" fill="#fff"/><circle cx="31" cy="28" r="5" fill="#12343b"/><circle cx="69" cy="28" r="5" fill="#12343b"/><path d="M28 58q22 20 44 0" fill="none" stroke="#12343b" stroke-width="3.4" stroke-linecap="round"/>' + canta(68),
+    pollito: '<path d="M44 20Q40 6 50 10 54 2 58 10 66 8 58 20Z" fill="#f2a51e"/><path d="M12 62Q8 48 22 50ZM88 62Q92 48 78 50Z" fill="#f2b01e" stroke="#f2b01e" stroke-width="8" stroke-linejoin="round"/><circle cx="50" cy="54" r="35" fill="#ffd94a"/>' + ojos(47, 15) + '<circle cx="28" cy="60" r="5" fill="#f58a5b"/><circle cx="72" cy="60" r="5" fill="#f58a5b"/><path d="M39 58 50 53 61 58 50 68Z" fill="#f07a1f"/>' + '<g class="canta"><path d="M37 58 50 49 63 58Z" fill="#f07a1f"/><path d="M38 60H62L50 80Z" fill="#5c1524"/><path d="M37 66 50 84 63 66 50 76Z" fill="#f07a1f"/></g>'
+  };
+  /* Las ocho notas, de grave a agudo: nombre, semitonos desde el primer do, color y animal. */
+  const NOTAS = [null,
+    ['Do', 0, '#ee4b3f', 'elefante'], ['Re', 2, '#f58a2a', 'oso'], ['Mi', 4, '#ffd21f', 'leon'], ['Fa', 5, '#74c650', 'perro'],
+    ['Sol', 7, '#1fae9c', 'gato'], ['La', 9, '#4a94e6', 'conejo'], ['Si', 11, '#a06ad6', 'rana'], ['Do', 12, '#f57fb0', 'pollito']];
+  const NOMBRES = { leon: 'león' };
+
+  /* ---------- CANCIONES: populares y de dominio público ----------
+     Cada nota es su número en NOTAS. Dura un tiempo; "-" suma otro, "*" suma medio y "_" la deja en medio. 0 es silencio. */
+  const NOTA = '<path d="M38 74V20L80 12V64" fill="none" stroke="#bd3f70" stroke-width="8" stroke-linejoin="round"/><ellipse cx="28" cy="76" rx="13" ry="10" fill="#bd3f70"/><ellipse cx="70" cy="66" rx="13" ry="10" fill="#bd3f70"/>';
+  const ESTRELLA = 'M50 12 61 37 88 40 68 59 74 86 50 72 26 86 32 59 12 40 39 37Z';
+  const CANCIONES = [
+    ['Estrellita', `<path d="${ESTRELLA}" fill="#ffd23f" stroke="#e0a21a" stroke-width="6" stroke-linejoin="round"/>`, 110,
+      '1 1 5 5 6 6 5- 4 4 3 3 2 2 1- 5 5 4 4 3 3 2- 5 5 4 4 3 3 2- 1 1 5 5 6 6 5- 4 4 3 3 2 2 1-'],
+    ['Los pollitos', ANIMALES.pollito, 110, '1 2 3 4 5- 5- 6 6 6 6 5- 5- 4 4 4 4 3- 3- 2 2 2 2 1- 1-'],
+    ['Navidad', '<path d="M50 12Q74 14 74 44 74 62 86 72H14Q26 62 26 44 26 14 50 12Z" fill="#ffc42e" stroke="#d99a1c" stroke-width="5" stroke-linejoin="round"/><circle cx="50" cy="82" r="9" fill="#d99a1c"/><path d="M50 16Q30 2 28 20 34 28 50 16 70 2 72 20 66 28 50 16Z" fill="#e3322b"/>', 120,
+      '3 3 3- 3 3 3- 3 5 1* 2_ 3--- 4 4 4* 4_ 4 3 3 3_ 3_ 5 5 4 2 1---'],
+    ['El corderito', '<path d="M50 14C36 6 24 16 26 28 10 30 10 50 20 56 18 74 36 82 50 76 64 82 82 74 80 56 90 50 90 30 74 28 76 16 64 6 50 14Z" fill="#fff" stroke="#c9b9a4" stroke-width="4"/><ellipse cx="50" cy="54" rx="20" ry="22" fill="#5a4a50"/><circle cx="42" cy="50" r="4" fill="#fff"/><circle cx="58" cy="50" r="4" fill="#fff"/><path d="M44 63q6 6 12 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>', 115,
+      '3 2 1 2 3 3 3- 2 2 2- 3 5 5- 3 2 1 2 3 3 3 3 2 2 3 2 1---'],
+    ['La alegría', '<circle cx="50" cy="50" r="24" fill="#ffd23f"/>' + linea('M50 8V16M50 84V92M8 50H16M84 50H92M20 20 26 26M74 74 80 80M80 20 74 26M26 74 20 80', '#f2a51e', 7) + '<circle cx="42" cy="46" r="3.500" fill="#12343b"/><circle cx="58" cy="46" r="3.500" fill="#12343b"/><path d="M40 54q10 12 20 0" fill="none" stroke="#12343b" stroke-width="3.400" stroke-linecap="round"/>', 115,
+      '3 3 4 5 5 4 3 2 1 1 2 3 3* 2_ 2- 3 3 4 5 5 4 3 2 1 1 2 3 2* 1_ 1-'],
+    ['Martinillo', '<path d="M22 92V40L50 10 78 40V92Z" fill="#e9b872"/><path d="M14 44 50 6 86 44" fill="none" stroke="#c0503a" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M34 74V56Q34 40 50 40T66 56V74Z" fill="#5c3a58"/><path d="M50 46Q60 48 60 62L64 70H36L40 62Q40 48 50 46Z" fill="#ffc42e"/>', 115,
+      '1 2 3 1 1 2 3 1 3 4 5- 3 4 5- 5_ 6_ 5_ 4_ 3 1 5_ 6_ 5_ 4_ 3 1 1 5 1- 1 5 1-'],
+    ['El puente', '<path d="M2 78Q26 88 50 78T98 78V96H2Z" fill="#4a94e6"/><path d="M6 58H94V68H6Z" fill="#c0503a"/><path d="M24 84V20H34V84ZM66 84V20H76V84Z" fill="#8f5a30"/>' + linea('M4 56Q20 52 29 22 50 66 71 22 80 52 96 56', '#8f5a30', 4), 115,
+      '5* 6_ 5 4 3 4 5- 2 3 4- 3 4 5- 5* 6_ 5 4 3 4 5- 2- 5- 3 1--'],
+    ['La luna', '<path d="M62 10A42 42 0 1 0 90 64 34 34 0 0 1 62 10Z" fill="#ffe37a" stroke="#e0b52a" stroke-width="5" stroke-linejoin="round"/><circle cx="38" cy="54" r="3.500" fill="#12343b"/><path d="M40 68q8 6 14 0" fill="none" stroke="#12343b" stroke-width="3.400" stroke-linecap="round"/>', 105,
+      '1 1 1 2 3- 2- 1 3 2 2 1--- 1 1 1 2 3- 2- 1 3 2 2 1---'],
+    ['Los santos', '<path d="M8 44H56Q74 44 90 22V82Q74 60 56 60H8Z" fill="#ffc42e" stroke="#d99a1c" stroke-width="5" stroke-linejoin="round"/>' + linea('M24 44V32M36 44V32M48 44V32', '#d99a1c', 7) + linea('M22 60Q22 78 36 78T50 60', '#d99a1c', 6), 125,
+      '1 3 4 5---- 1 3 4 5---- 1 3 4 5- 3- 1- 3- 2---- 3 3 2 1-- 1 3- 5 5 4-- 3 4 5- 3- 1- 2- 1---']
+  ];
+  const leer = texto => texto.split(' ').map(x => [Number(x[0]), 1 + (x.match(/-/g) || []).length + (x.includes('*') ? .5 : 0) - (x.includes('_') ? .5 : 0)]);
+
+  /* Acompañamiento: el acorde más sencillo que contiene la nota. */
+  const ACORDES = [[[1, 3, 5, 8], [0, 7, 16]], [[4, 6], [5, 9, 12]], [[2, 7], [-5, 2, 11]]];
+  const acompanar = (n, v = 1) => { const a = ACORDES.find(x => x[0].includes(n)); if (a) a[1].forEach((s, i) => sonar('piano', s - 12, 0, (i ? .28 : .5) * v)); };
+
+  const VEGA = svg(`<path d="${ESTRELLA}" fill="#ffd23f" stroke="#ffd23f" stroke-width="14" stroke-linejoin="round"/><circle cx="41" cy="48" r="5" fill="#12343b"/><circle cx="59" cy="48" r="5" fill="#12343b"/>${linea('M43 56q7 9 14 0', '#12343b', 3.4)}
+    <path d="M50 76 36 68V86ZM50 76 64 68V86Z" fill="#e3322b" stroke="#e3322b" stroke-width="3" stroke-linejoin="round"/><g class="batuta">${linea('M82 66 108 28', '#fff', 5)}<circle cx="82" cy="66" r="6" fill="#8f5a30"/></g>`);
+  const ICONO = {
+    voz: svg('<path d="M10 38h18L52 16V84L28 62H10Z" fill="#fff"/>' + linea('M66 34q12 16 0 32M78 22q22 28 0 56', '#fff')),
+    oreja: svg(linea('M26 40Q26 10 52 10T78 38Q78 52 66 60T54 80Q48 92 36 88M40 40Q40 24 52 24T64 38Q64 48 52 50', '#12343b', 9)),
+    play: svg('<path d="M26 14 86 50 26 86Z" fill="#12343b" stroke="#12343b" stroke-width="8" stroke-linejoin="round"/>'),
+    parar: svg('<rect x="20" y="20" width="60" height="60" rx="10" fill="#12343b"/>'),
+    grabar: svg('<circle cx="50" cy="50" r="32" fill="#e3322b"/><circle cx="50" cy="50" r="44" fill="none" stroke="#e3322b" stroke-width="6"/>'),
+    deshacer: svg(linea('M36 14 14 36 36 58M16 36H60Q88 36 88 60T60 84H36', '#12343b', 10)),
+    dado: svg('<rect x="14" y="14" width="72" height="72" rx="18" fill="#e8543f"/><g fill="#fff"><circle cx="33" cy="33" r="7"/><circle cx="67" cy="33" r="7"/><circle cx="50" cy="50" r="7"/><circle cx="33" cy="67" r="7"/><circle cx="67" cy="67" r="7"/></g>'),
+    vaciar: svg(linea('M22 30 30 88H70L78 30M12 28H88M38 26V14H62V26M42 44V74M58 44V74')),
+    lento: svg('<path d="M74 52Q80 38 90 42 99 50 94 60 86 68 76 64Z" fill="#8fce74"/><path d="M20 60H36V80H20ZM58 60H74V80H58Z" fill="#8fce74"/><path d="M8 64Q10 20 45 20T82 64Z" fill="#3f8a45"/><circle cx="89" cy="50" r="2.500" fill="#12343b"/>' + linea('M32 62 38 44H53L60 62M38 44 30 30M53 44 61 30', '#a9dd91', 4)),
+    normal: svg(ANIMALES.perro),
+    rapido: svg(ANIMALES.conejo)
+  };
+
+  const pedir = (texto, voz = texto) => { $('#pide').innerHTML = ICONO.voz + '<span></span>'; $('#pide span').textContent = texto; $('#pide').onclick = () => decir(voz || texto); return voz && decir(voz); };
+  let parar = null;
+
+  /* ====================================================================== */
+  /* RETO DE MÚSICA                                                         */
+  /* ====================================================================== */
+  const reto = nivel => {
+    const PASOS = nivel === 1 || nivel === 3 ? 6 : 5;
+    $('main').insertAdjacentHTML('beforeend', `<section id="escena" class="espera"><div id="cima"><div id="vega">${VEGA}</div><div id="luces">${'<i></i>'.repeat(PASOS)}</div><button id="otra" class="boton" disabled>${ICONO.oreja}<span>Otra vez</span></button></div><div id="telon"></div></section>`);
+    const escena = $('#escena');
+    let alTocar = null, alTambor = null, aciertos = 0, fallos = 0, hechas = [], puntosTotales = 0;
+
+    const nota = (n, v = 1) => { sonar('xilofono', NOTAS[n][1], 0, v); sonar('coro', NOTAS[n][1], 0, .5 * v); };
+    const barra = n => $(`.barra[data-n="${n}"]`);
+    const apagar = {};
+    const encender = (n, ms = 380) => {
+      const b = barra(n);
+      if (!b) return;
+      animar(b, 'on');
+      clearTimeout(apagar[n]);
+      apagar[n] = setTimeout(() => b.classList.remove('on'), ms);
+    };
+    const pulsar = n => {
+      if (!barra(n) || !alTocar) return;
+      encender(n);
+      alTocar(n);
+    };
+    const ponerBanda = lista => {
+      todos('#banda').forEach(e => e.remove());
+      escena.insertAdjacentHTML('beforeend', `<div id="banda">${lista.map(n => { const [nombre, , color, animal] = NOTAS[n]; return `<button class="barra" data-n="${n}" style="--c:${color}" aria-label="${nombre}, ${NOMBRES[animal] || animal}">${svg(ANIMALES[animal])}<span class="tabla" style="height:${54 - n * 3}%"><b>${nombre}</b></span></button>`; }).join('')}</div>`);
+      todos('.barra').forEach(b => {
+        b.onpointerdown = () => pulsar(Number(b.dataset.n));
+        /* Con el teclado llega un clic sin toque previo. */
+        b.onclick = e => { if (!e.detail) pulsar(Number(b.dataset.n)); };
+      });
+    };
+    addEventListener('keydown', e => {
+      if (e.repeat) return;
+      if (/^[1-8]$/.test(e.key) && $('.barra')) { const b = todos('.barra')[e.key - 1]; if (b) pulsar(Number(b.dataset.n)); }
+      if (e.key === ' ' && $('#tambor')) { e.preventDefault(); golpear(e.timeStamp); }
+    });
+
+    const turno = (es, texto, voz) => {
+      escena.classList.toggle('espera', !es);
+      escena.classList.toggle('suena', !es);
+      $('#pide').classList.toggle('turno', es);
+      $('#otra').disabled = !es;
+      return pedir(texto, voz);
+    };
+    /* La voz solo acompaña en los dos primeros pasos, para no tapar la música. */
+    const voces = texto => hechas.length < 2 ? texto : '';
+
+    /* ---------- Repetir melodías: niveles 1, 3 y 4 ---------- */
+    const escuchar = async (melodia, luces) => {
+      await Promise.all([turno(false, 'Escucha…', voces('Escucha')), espera(hechas.length < 2 ? 1100 : 650)]);
+      for (const [i, n] of melodia.entries()) {
+        if (luces) { encender(n, 430); if (!(i % 2)) acompanar(n, .7); }
+        nota(n);
+        await espera(620);
+      }
+      await espera(120);
+    };
+    /* Espera a que se repita la melodía. Devuelve 'bien', 'mal' u 'otra' (quiere oírla de nuevo). */
+    const responder = (melodia, guia) => new Promise(listo => {
+      let van = 0;
+      const pista = () => todos('.barra').forEach(b => b.classList.toggle('pista', guia && van < melodia.length && Number(b.dataset.n) === melodia[van]));
+      const acabar = r => { alTocar = null; $('#otra').onclick = null; guia = false; pista(); listo(r); };
+      $('#otra').onclick = () => acabar('otra');
+      alTocar = n => {
+        if (n === melodia[van]) {
+          nota(n);
+          if (nivel !== 4 && !(van % 2)) acompanar(n, .7);
+          van++;
+          pista();
+          if (van === melodia.length) acabar('bien');
+          return;
+        }
+        nota(n, .45);
+        animar(barra(n), 'no');
+        if (!guia) acabar('mal');
+      };
+      pista();
+    });
+    const AYUDO = '¡Te ayudo! Sigue a los que brillan';
+    const repetir = async melodia => {
+      for (let intento = 1; ;) {
+        await escuchar(melodia, true);
+        const guia = intento > 2;
+        turno(true, guia ? AYUDO : '¡Te toca!', guia ? AYUDO : voces('¡Te toca!'));
+        const r = await responder(melodia, guia);
+        if (r === 'bien') return intento === 1 ? 5 : intento === 2 ? 4 : 3;
+        if (r === 'otra') continue;
+        intento++;
+        await Promise.all([turno(false, 'Casi. Vamos a oírla otra vez'), espera(1700)]);
+      }
+    };
+    /* De oído: se puede probar cuanto se quiera. Vale en cuanto lo último tocado es la melodía. */
+    const deOido = async melodia => {
+      let toques = [], guia = false, cuenta = 0;
+      for (;;) {
+        await escuchar(melodia, false);
+        turno(true, guia ? AYUDO : 'Prueba hasta encontrarla', guia ? AYUDO : voces('Prueba hasta encontrarla'));
+        const r = guia ? await responder(melodia, true) : await new Promise(listo => {
+          const acabar = x => { alTocar = null; $('#otra').onclick = null; listo(x); };
+          $('#otra').onclick = () => acabar('otra');
+          toques = [];
+          alTocar = n => {
+            nota(n);
+            cuenta++;
+            toques.push(n);
+            if (toques.slice(-melodia.length).join() === melodia.join()) return acabar('bien');
+            if (cuenta >= melodia.length * 7) { guia = true; acabar('otra'); }
+          };
+        });
+        if (r === 'bien') return guia ? 3 : cuenta <= melodia.length * 4 ? 5 : 4;
+        await espera(guia ? 700 : 200);
+      }
+    };
+    /* Melodías al azar, sin tres notas iguales seguidas. */
+    const inventar = (notas, largo, base = []) => {
+      const m = base.slice();
+      while (m.length < largo) { const n = uno(notas); if (!(m.length > 1 && m.at(-1) === n && m.at(-2) === n) && !(largo === 2 && m[0] === n)) m.push(n); }
+      return m;
+    };
+    const otraDistinta = (notas, largo) => { let m, i = 0; do { m = inventar(notas, largo); } while (hechas.some(h => h.join() === m.join()) && ++i < 30); return m; };
+
+    /* ---------- Ritmos: nivel 2. Cada número es el hueco hasta el golpe siguiente ---------- */
+    const RITMOS = [
+      [[1, 1], [1, 1, 1]],
+      [[2, 1, 1], [1, 2, 1], [1, 1, 2]],
+      [[.5, .5, 1], [1, .5, .5], [1, .5, .5, 1]],
+      [[1, 1, .5, .5, 1], [.5, .5, 1, 1], [2, .5, .5, 1]],
+      [[.5, .5, 1, .5, .5, 1], [1, .5, .5, 1, 1], [.5, .5, .5, .5, 1, 1]]
+    ];
+    const TIEMPO = 700;
+    let ultimoGolpe = 0;
+    const golpear = cuando => {
+      if (!alTambor) return;
+      sonar('bombo'); sonar('caja', 0, 0, .35);
+      verGolpe();
+      alTambor(cuando);
+    };
+    const verGolpe = () => { const t = $('#tambor'); animar(t, 'on'); clearTimeout(ultimoGolpe); ultimoGolpe = setTimeout(() => t.classList.remove('on'), 170); };
+    const ponerTambor = () => {
+      escena.insertAdjacentHTML('beforeend', `<div id="ritmo"><div id="pista"></div><button id="tambor" aria-label="Tambor">${svg(`<svg x="52" y="-6" width="96" height="96" viewBox="0 0 100 100">${ANIMALES.oso}</svg><path d="M22 96V150Q22 186 100 186T178 150V96Z" fill="#e3322b"/>${linea('M24 108 50 178 76 118 100 184 124 118 150 178 176 108', '#ffd23f', 6)}<ellipse class="parche" cx="100" cy="98" rx="80" ry="26" fill="#fff6e3" stroke="#8f5a30" stroke-width="8"/><g class="palos">${linea('M28 40 70 88', '#8f5a30', 8)}${linea('M172 40 130 88', '#8f5a30', 8)}<circle cx="70" cy="88" r="9" fill="#ffd23f"/><circle cx="130" cy="88" r="9" fill="#ffd23f"/></g>`, '0 0 200 192')}</button></div>`);
+      const t = $('#tambor');
+      t.onpointerdown = e => golpear(e.timeStamp);
+      t.onclick = e => { if (!e.detail) golpear(e.timeStamp); };
+    };
+    /* La línea de tiempo: un círculo por golpe, una raya por pulso y la aguja que la recorre. */
+    const lugar = (patron, t) => 9 + 82 * t / patron.reduce((a, b) => a + b, 0);
+    const golpesDe = patron => patron.reduce((l, h) => l.concat(l.at(-1) + h), [0]);
+    const huellas = patron => {
+      const cuando = golpesDe(patron);
+      $('#pista').innerHTML = Array.from({ length: Math.floor(cuando.at(-1)) + 1 }, (_, i) => `<s style="left:${lugar(patron, i)}%"></s>`).join('') + cuando.map(t => `<i style="left:${lugar(patron, t)}%"></i>`).join('') + '<b id="aguja"></b>';
+    };
+    const ponerAguja = (patron, t) => { $('#aguja').style.left = Math.max(1.5, Math.min(98.5, lugar(patron, t))) + '%'; };
+    /* Mueve la aguja desde el pulso 'desde'. En cada fotograma llama a paso(pulso), que devuelve true para acabar
+       o un número para dejarla esperando en ese pulso. */
+    const correr = (patron, desde, paso) => {
+      let antes = performance.now(), t = desde;
+      const mover = () => {
+        const ahora = performance.now();
+        t += (ahora - antes) / TIEMPO;
+        antes = ahora;
+        const r = paso(t);
+        if (r === true) return;
+        if (typeof r === 'number') t = r;
+        ponerAguja(patron, t);
+        requestAnimationFrame(mover);
+      };
+      requestAnimationFrame(mover);
+    };
+    /* No importa ir más rápido o más lento, solo que los huecos cortos y largos se parezcan. */
+    const suenaIgual = (ritmo, tiempos) => {
+      const huecos = tiempos.slice(1).map((t, i) => t - tiempos[i]);
+      const escala = huecos.reduce((a, b) => a + b, 0) / ritmo.reduce((a, b) => a + b, 0);
+      const malos = huecos.filter((h, i) => Math.abs(Math.log(Math.max(h, 1) / (ritmo[i] * escala))) > .37).length;
+      return malos <= (ritmo.length > 4 ? 1 : 0);
+    };
+    /* También vale ir a la vez que la aguja. */
+    const vaConAguja = (patron, tiempos) => golpesDe(patron).every((g, i) => Math.abs((tiempos[i] - tiempos[0]) / TIEMPO - g) < .23);
+    const ritmo = async patron => {
+      for (let intento = 1; ;) {
+        huellas(patron);
+        await Promise.all([turno(false, 'Escucha…', voces('Escucha')), espera(hechas.length < 2 ? 1100 : 700)]);
+        const puntos = todos('#pista i'), golpes = golpesDe(patron);
+        await new Promise(listo => {
+          let van = 0;
+          correr(patron, -.9, t => {
+            if (van < golpes.length && t >= golpes[van]) {
+              puntos[van++].classList.add('on');
+              sonar('bombo'); sonar('caja', 0, 0, .35);
+              verGolpe();
+            }
+            if (t < golpes.at(-1) + .9) return;
+            listo();
+            return true;
+          });
+        });
+        puntos.forEach(p => p.classList.remove('on'));
+        const guia = intento > 2;
+        ponerAguja(patron, 0);
+        puntos[0].classList.add('pista');
+        turno(true, guia ? '¡Te ayudo! La aguja te espera en cada círculo' : 'Toca el tambor cuando la aguja pase por un círculo', guia ? '¡Te ayudo! La aguja te espera en cada círculo' : voces('¡Te toca! Sigue la aguja'));
+        /* La aguja sale con el primer golpe. */
+        const r = await new Promise(listo => {
+          const tiempos = [];
+          let fin = false;
+          const acabar = x => { fin = true; alTambor = null; $('#otra').onclick = null; listo(x); };
+          $('#otra').onclick = () => acabar('otra');
+          alTambor = cuando => {
+            const van = tiempos.length;
+            if (guia && !puntos[van].classList.contains('pista')) return;
+            puntos[van].classList.remove('pista');
+            puntos[van].classList.add('mia');
+            tiempos.push(cuando);
+            /* Una marca enseña dónde ha caído cada golpe. */
+            if (!guia) $('#pista').insertAdjacentHTML('beforeend', `<u style="left:${Math.min(98, lugar(patron, (cuando - tiempos[0]) / TIEMPO))}%"></u>`);
+            if (tiempos.length === puntos.length) return acabar(guia || suenaIgual(patron, tiempos) || vaConAguja(patron, tiempos) ? 'bien' : 'mal');
+            if (van) return;
+            correr(patron, 0, t => {
+              if (fin) return true;
+              const n = tiempos.length;
+              if (guia) { if (t < golpes[n]) return; puntos[n].classList.add('pista'); return golpes[n]; }
+              /* Se deja un buen rato al final por si va más despacio que la aguja. */
+              if (t > golpes.at(-1) * 1.6 + 2) { acabar('mal'); return true; }
+            });
+          };
+        });
+        if (r === 'bien') return intento === 1 ? 5 : intento === 2 ? 4 : 3;
+        if (r === 'otra') continue;
+        intento++;
+        await espera(350);
+        await Promise.all([turno(false, 'Casi. Mira cuándo pasa la aguja por cada círculo'), espera(2600)]);
+      }
+    };
+
+    /* ---------- Una canción con notas que caen: nivel 5 ----------
+       La canción espera a quien toca: siempre sale entera y suena bien. */
+    const PULSO_VISTA = 2500;
+    const cantar = ([titulo, , pulsos, texto]) => new Promise(listo => {
+      const ms = 60000 / pulsos * 1.12;
+      let t0 = 0;
+      const notas = leer(texto).map(([n, d]) => { const x = { n, t: t0 * ms, pulso: t0, fallo: false }; t0 += d; return x; });
+      escena.classList.add('caen');
+      ponerBanda([1, 2, 3, 4, 5, 6, 7, 8]);
+      escena.insertAdjacentHTML('beforeend', '<div id="lluvia"></div>');
+      turno(true, 'Toca cada animal cuando le llegue su nota');
+      $('#otra').disabled = true;
+      $('#luces').hidden = true;
+      let van = 0, bien = 0, reloj = -2600, visto = reloj, antes = 0, esperando = 0, medidas = {};
+      const medir = () => {
+        const e = escena.getBoundingClientRect(), xs = {};
+        todos('.barra').forEach(b => { const r = b.getBoundingClientRect(), s = b.querySelector('svg').getBoundingClientRect(); xs[b.dataset.n] = [r.left + r.width / 2 - e.left, s.top + s.height * .5 - e.top]; });
+        medidas = { xs, lado: Math.min(66, barra(1).getBoundingClientRect().width * .8, escena.clientHeight * .13) };
+        notas.forEach(x => { if (x.el) x.el.style.width = x.el.style.height = medidas.lado + 'px'; });
+      };
+      medir();
+      const vigia = new ResizeObserver(medir);
+      vigia.observe(escena);
+      alTocar = n => {
+        const x = notas[van];
+        if (!x) return;
+        const falta = x.t - reloj;
+        if (n === x.n && falta < 1100) {
+          nota(n);
+          if (!(x.pulso % 2)) acompanar(n, .8);
+          if (!x.fallo && esperando < 1600) bien++;
+          if (x.el) x.el.remove();
+          x.hecha = true;
+          reloj = x.t;
+          esperando = 0;
+          van++;
+          if (van === notas.length) { vigia.disconnect(); alTocar = null; setTimeout(() => listo(bien / notas.length), 900); }
+          return;
+        }
+        nota(n, .4);
+        if (n !== x.n && falta < 500) { x.fallo = true; animar(barra(n), 'no'); }
+      };
+      const paso = ahora => {
+        if (van >= notas.length) return;
+        const dt = Math.min(60, antes ? ahora - antes : 16), x = notas[van];
+        antes = ahora;
+        reloj = Math.min(reloj + dt, x.t);
+        if (reloj === x.t) esperando += dt;
+        /* La vista alcanza al reloj con suavidad cuando se toca un poco antes. */
+        visto += (reloj - visto) * Math.min(1, dt / 70);
+        for (const y of notas) {
+          if (y.hecha) continue;
+          const falta = y.t - visto;
+          if (falta > PULSO_VISTA) break;
+          if (!y.el) {
+            y.el = document.createElement('i');
+            y.el.style.setProperty('--c', NOTAS[y.n][2]);
+            y.el.style.width = y.el.style.height = medidas.lado + 'px';
+            y.el.innerHTML = svg(NOTA.replace(/#bd3f70/g, '#12343b'));
+            $('#lluvia').append(y.el);
+          }
+          const [cx, meta] = medidas.xs[y.n];
+          y.el.style.transform = `translate(${cx - medidas.lado / 2}px, ${meta - medidas.lado / 2 - (meta + medidas.lado) * falta / PULSO_VISTA}px)`;
+          y.el.classList.toggle('ya', y === x && falta < 420);
+        }
+        todos('.barra').forEach(b => b.classList.toggle('pista', Number(b.dataset.n) === x.n && esperando > 900));
+        requestAnimationFrame(paso);
+      };
+      requestAnimationFrame(paso);
+    });
+
+    /* ---------- El concierto final: la banda toca lo que se ha hecho en la ronda ---------- */
+    const concierto = (lista, ms) => {
+      const pasos = [];
+      todos('#ritmo, #lluvia').forEach(e => e.remove());
+      escena.classList.remove('caen', 'espera', 'suena');
+      ponerBanda([1, 2, 3, 4, 5, 6, 7, 8]);
+      escena.classList.add('fiesta');
+      $('#pide').classList.remove('turno');
+      pedir('¡Concierto! Si quieres, toca con la banda');
+      $('#luces').hidden = true;
+      const b = $('#otra');
+      b.disabled = false;
+      b.innerHTML = 'Ver mis estrellas';
+      alTocar = n => nota(n, .9);
+      let t = 0;
+      for (const [n, d] of lista) {
+        const pulso = t;
+        if (n) pasos.push([pulso, () => { encender(n, d * ms * .8); nota(n); if (!(pulso % 2)) acompanar(n); }]);
+        t += d;
+      }
+      const golpes = Math.ceil(t);
+      for (let i = 0; i < golpes; i++) pasos.push([i, () => { sonar(i % 2 ? 'caja' : 'bombo', 0, 0, .4); sonar('platillo', 0, 0, .4); }]);
+      const relojes = pasos.map(([cuando, hacer]) => setTimeout(hacer, 1900 + cuando * ms));
+      relojes.push(setTimeout(() => { if (b.disabled) return; escena.classList.remove('fiesta'); animar($('#vega'), 'salta'); sonar('palmas'); [1, 3, 5, 8].forEach(n => nota(n, .5)); }, 1900 + t * ms + 100));
+      parar = () => { relojes.forEach(clearTimeout); parar = null; escena.classList.remove('fiesta'); };
+      b.onclick = () => { b.disabled = true; alTocar = null; if (parar) parar(); Vega.terminar({ aciertos, fallos }); };
+    };
+
+    const FRASES = ['¡Muy bien!', '¡Qué oído!', '¡Suena genial!', '¡Eso es!', '¡Bravo!'];
+    const apuntar = async puntos => {
+      aciertos += puntos;
+      fallos += 5 - puntos;
+      todos('#luces i')[hechas.length - 1].classList.add('bien');
+      const voz = turno(false, uno(FRASES));
+      escena.classList.add('fiesta');
+      animar($('#vega'), 'salta');
+      await espera(300);
+      [0, 4, 7, 12].forEach((s, i) => setTimeout(() => sonar('xilofono', s + 12, 0, .4), i * 90));
+      await Promise.all([voz, espera(1500)]);
+      escena.classList.remove('fiesta');
+    };
+    const ronda = async (preparar, jugar) => {
+      for (let i = 0; i < PASOS; i++) {
+        const m = preparar(i), puntos = await jugar(m);
+        hechas.push(m);
+        await apuntar(puntos);
+      }
+    };
+    /* Une las melodías de la ronda en una sola, con la última nota de cada una más larga. */
+    const unir = () => hechas.flatMap(m => { const l = m.map((n, i) => [n, i === m.length - 1 ? 2 - (m.length + 1) % 2 : 1]); return l; }).concat([[8, 1], [5, 1], [8, 2]]);
+
+    const NIVELES = {
+      /* Repetir melodías de 2 a 5 notas que se iluminan. */
+      1: { texto: 'Mira qué animales cantan. ¡Luego repite tú!', banda: [1, 3, 5, 8], jugar: async () => {
+        await ronda(i => otraDistinta([1, 3, 5, 8], [2, 3, 3, 4, 4, 5][i]), repetir);
+        concierto(unir(), 400);
+      } },
+      /* Seguir el ritmo con el tambor. */
+      2: { texto: 'Mira la aguja. Cada círculo es un golpe de tambor', jugar: async () => {
+        await ronda(i => uno(RITMOS[i]), ritmo);
+        /* El ritmo de la ronda se convierte en una canción. */
+        let n = 1;
+        const escala = [1, 2, 3, 5, 6, 8];
+        const l = hechas.flatMap(r => [...r, r.reduce((a, b) => a + b, 0) % 2 || 2].map(d => { n = Math.max(0, Math.min(5, n + entre(-1, 1) * entre(1, 2))); return [escala[n], d]; }));
+        concierto(l.concat([[8, 1], [5, 1], [8, 2]]), 480);
+      } },
+      /* Una melodía que crece nota a nota. */
+      3: { texto: 'La canción crece: cada vez canta un animal más', banda: [1, 2, 3, 5, 6], jugar: async () => {
+        /* Empieza con tres notas y termina con ocho. */
+        const entera = inventar([1, 2, 3, 5, 6], 8);
+        await ronda(i => entera.slice(0, i + 3), repetir);
+        concierto([...entera, ...entera].map(n => [n, 1]).concat([[5, .5], [6, .5], [8, 3]]), 400);
+      } },
+      /* De oído, sin luces. */
+      4: { texto: 'Ahora no brillan. Escucha bien. ¿Quién canta?', banda: [1, 3, 6], jugar: async () => {
+        await ronda(i => { const notas = i < 3 ? [1, 3, 6] : [1, 3, 5, 8]; if (i === 3) ponerBanda(notas); return otraDistinta(notas, i < 2 ? 2 : 3); }, deOido);
+        concierto(unir(), 400);
+      } },
+      /* Una canción popular con notas que caen. */
+      5: { jugar: async cancion => {
+        const parte = await cantar(cancion);
+        aciertos = Math.round(25 * Math.min(1, parte + .04));
+        fallos = 25 - aciertos;
+        concierto(leer(cancion[3]), 60000 / cancion[2] * .85);
+      } }
+    };
+    const este = NIVELES[nivel];
+    const abrir = cancion => { despertar(); $('#telon').remove(); este.jugar(cancion); };
+    if (este.banda) ponerBanda(este.banda);
+    if (nivel === 2) ponerTambor();
+    if (nivel === 5) {
+      $('#cima').hidden = true;
+      $('#telon').innerHTML = `<div id="canciones">${CANCIONES.map(([t, dibujo], i) => `<button data-i="${i}">${svg(dibujo)}<span>${t}</span></button>`).join('')}</div>`;
+      todos('#canciones button').forEach(b => { b.onclick = () => { $('#cima').hidden = false; abrir(CANCIONES[b.dataset.i]); }; });
+      pedir('¿Qué canción quieres tocar?');
+    } else {
+      $('#telon').innerHTML = `<button id="empezar" class="boton">${ICONO.play}Empezar</button>`;
+      $('#empezar').onclick = () => abrir();
+      pedir(este.texto);
+    }
+  };
+
+  /* ====================================================================== */
+  /* ESTUDIO LIBRE: se crea una canción poniendo notas en una cuadrícula    */
+  /* ====================================================================== */
+  const estudio = () => {
+    const PASOS = 32, TROZO = 8;
+    const INSTRUMENTOS = {
+      xilofono: ['Xilófono', '<path d="M10 24H24V82H10ZM30 30H44V76H30ZM50 36H64V70H50ZM70 42H84V64H70Z" fill="#ee4b3f"/><path d="M30 30H44V76H30Z" fill="#ffc42e"/><path d="M50 36H64V70H50Z" fill="#3fa648"/><path d="M70 42H84V64H70Z" fill="#4a94e6"/>' + linea('M92 14 62 48', '#8f5a30', 5) + '<circle cx="62" cy="48" r="7" fill="#12343b"/>'],
+      piano: ['Piano', '<rect x="8" y="22" width="84" height="58" rx="8" fill="#fff" stroke="#12343b" stroke-width="6"/><path d="M29 24V78M50 24V78M71 24V78" stroke="#12343b" stroke-width="4"/><path d="M22 24H36V54H22ZM43 24H57V54H43ZM64 24H78V54H64Z" fill="#12343b"/>'],
+      guitarra: ['Guitarra', '<path d="M60 34 84 10 92 18 68 42Z" fill="#8f5a30"/><path d="M58 30C48 28 44 36 40 42 28 40 10 50 12 70 16 90 40 94 54 80 62 72 58 64 62 58 70 54 74 46 70 42Z" fill="#f58a2a"/><circle cx="46" cy="56" r="9" fill="#5c3a20"/>' + linea('M26 76 86 16', '#fff', 3)],
+      flauta: ['Flauta', linea('M14 86 80 20', '#4a94e6', 17) + linea('M74 26 86 14', '#fff', 15) + '<g fill="#12343b"><circle cx="30" cy="70" r="4"/><circle cx="41" cy="59" r="4"/><circle cx="52" cy="48" r="4"/><circle cx="63" cy="37" r="4"/></g>'],
+      trompeta: ['Trompeta', CANCIONES[8][1]],
+      coro: ['Coro de animales', ANIMALES.gato.replace('class="canta"', '')],
+      tambores: ['Tambores', '<path d="M14 42V68Q14 88 50 88T86 68V42Z" fill="#e3322b"/>' + linea('M16 50 32 82 50 54 68 82 84 50', '#ffd23f', 4) + '<ellipse cx="50" cy="42" rx="36" ry="13" fill="#fff6e3" stroke="#8f5a30" stroke-width="5"/>' + linea('M16 10 40 38M84 10 60 38', '#8f5a30', 6)]
+    };
+    const BATERIA = [
+      ['bombo', 'Bombo', '#ee4b3f', '<circle cx="50" cy="50" r="40" fill="#fff6e3" stroke="#12343b" stroke-width="8"/><circle cx="50" cy="50" r="13" fill="#ee4b3f"/>'],
+      ['caja', 'Caja', '#ffd21f', '<path d="M12 38V66Q12 82 50 82T88 66V38Z" fill="#4a94e6"/><ellipse cx="50" cy="38" rx="38" ry="15" fill="#fff6e3" stroke="#12343b" stroke-width="5"/>'],
+      ['palmas', 'Palmas', '#74c650', linea('M34 84V40M46 84V26M58 84V24M70 84V34', '#f3b98a', 13) + '<path d="M28 58H77V74Q77 94 52 94T28 74Z" fill="#f3b98a"/>' + linea('M30 72 14 52', '#f3b98a', 13) + linea('M18 26 10 16M34 16 30 4M84 22 92 12', '#12343b', 5)],
+      ['platillo', 'Platillo', '#a06ad6', '<path d="M6 42Q50 20 94 42 50 56 6 42Z" fill="#ffc42e" stroke="#12343b" stroke-width="4"/>' + linea('M50 46V92M34 94H66M50 22V34', '#12343b', 6)]
+    ];
+    const VELOCIDADES = [['lento', 80, 'Despacio'], ['normal', 112, 'Normal'], ['rapido', 150, 'Rápido']];
+    /* Filas de arriba abajo: la nota más aguda arriba. */
+    const filasDe = i => i === 'tambores' ? BATERIA.slice().reverse().map(([id, nombre, color, dibujo]) => ({ que: id, s: 0, nombre, color, dibujo })) : NOTAS.slice(1).reverse().map(([nombre, s, color, animal]) => ({ que: i, s, nombre, color, dibujo: ANIMALES[animal] }));
+
+    /* cancion[instrumento][paso] guarda qué filas suenan: un bit por fila. */
+    const vacia = () => Object.fromEntries(Object.keys(INSTRUMENTOS).map(i => [i, Array(PASOS).fill(0)]));
+    let cancion = vacia(), actual = 'xilofono', trozo = 0, vista = TROZO, velocidad = 1, grabando = false, historia = [], sonando = null, pasoVisto = -1, seguro = 0;
+
+    $('main').insertAdjacentHTML('beforeend', `<section id="estudio"><div id="hoja"><div id="tabla"><div id="voces"></div><div id="cuadros" aria-label="Cuadrícula de la canción"></div></div><div id="trozos"></div></div>
+      <div id="mandos"><div id="instrumentos">${Object.entries(INSTRUMENTOS).map(([id, [nombre, dibujo]]) => `<button class="util" data-id="${id}" aria-label="${nombre}">${svg(dibujo)}</button>`).join('')}</div>
+      <div id="botones"><button class="util" id="grabar" aria-label="Grabar lo que toco" aria-pressed="false">${ICONO.grabar}</button><button class="util" id="dado" aria-label="Sorpresa">${ICONO.dado}</button><button class="util" id="ritmico"></button><button class="util" id="deshacer" aria-label="Deshacer">${ICONO.deshacer}</button><button class="util" id="vaciar" aria-label="Empezar de cero">${ICONO.vaciar}</button><button class="util" id="tocar" aria-label="Escuchar mi canción">${ICONO.play}</button></div></div></section>`);
+
+    const recordar = () => { historia.push(JSON.stringify(cancion)); if (historia.length > 40) historia.shift(); };
+    const ocupado = (i, desde, hasta) => cancion[i].slice(desde, hasta).some(Boolean);
+    const alguna = (desde, hasta) => Object.keys(cancion).some(i => ocupado(i, desde, hasta));
+    /* La canción dura hasta el último trozo que tiene notas. */
+    const largo = () => { for (let p = PASOS; p > TROZO; p -= TROZO) if (alguna(p - TROZO, p)) return p; return TROZO; };
+
+    const celda = (f, p) => $(`#cuadros div[data-f="${f}"][data-p="${p}"]`);
+    const refrescar = () => {
+      todos('#cuadros div').forEach(d => {
+        const f = +d.dataset.f, p = +d.dataset.p;
+        d.classList.toggle('puesta', !!(cancion[actual][p] >> f & 1));
+        d.classList.toggle('otras', actual !== 'tambores' && Object.keys(cancion).some(i => i !== actual && i !== 'tambores' && cancion[i][p] >> f & 1));
+      });
+      todos('#instrumentos button').forEach(b => { b.classList.toggle('con', ocupado(b.dataset.id, 0, PASOS)); b.setAttribute('aria-pressed', b.dataset.id === actual); });
+      todos('#trozos button').forEach((b, i) => { b.classList.toggle('con', alguna(i * vista, (i + 1) * vista)); b.setAttribute('aria-pressed', i === trozo); });
+      $('#deshacer').disabled = !historia.length;
+      $('#ritmico').innerHTML = ICONO[VELOCIDADES[velocidad][0]];
+      $('#ritmico').setAttribute('aria-label', 'Velocidad: ' + VELOCIDADES[velocidad][2]);
+    };
+    const montar = () => {
+      const filas = filasDe(actual);
+      $('#voces').innerHTML = filas.map((x, f) => `<button data-f="${f}" style="--c:${x.color}" aria-label="${x.nombre}">${svg(x.dibujo)}</button>`).join('');
+      $('#cuadros').style.gridTemplateColumns = `repeat(${vista}, minmax(0, 1fr))`;
+      $('#cuadros').style.gridTemplateRows = `repeat(${filas.length}, minmax(0, 1fr))`;
+      $('#cuadros').innerHTML = filas.map((x, f) => Array.from({ length: vista }, (_, c) => `<div data-f="${f}" data-p="${trozo * vista + c}" class="${Math.floor(c / 2) % 2 ? '' : 'par'}" style="--c:${x.color}"></div>`).join('')).join('');
+      $('#trozos').innerHTML = Array.from({ length: PASOS / vista }, (_, i) => `<button aria-label="Trozo ${i + 1}">${i + 1}</button>`).join('');
+      todos('#trozos button').forEach((b, i) => { b.onclick = () => { trozo = i; montar(); }; });
+      todos('#voces button').forEach(b => { b.onpointerdown = () => tocarFila(+b.dataset.f); b.onclick = e => { if (!e.detail) tocarFila(+b.dataset.f); }; });
+      refrescar();
+      if (pasoVisto >= 0) marcar(pasoVisto);
+    };
+    const sonarFila = (i, f, cuando, v) => { const x = filasDe(i)[f]; sonar(x.que, x.s, cuando, v); };
+    const brillar = f => { const b = $(`#voces button[data-f="${f}"]`); if (!b) return; b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 200); };
+
+    /* Tocar los animales en directo; si se está grabando, la nota se queda en la canción. */
+    const tocarFila = f => {
+      sonarFila(actual, f);
+      brillar(f);
+      if (!grabando || !sonando) return;
+      const p = sonando.cerca();
+      cancion[actual][p] |= 1 << f;
+      refrescar();
+    };
+
+    /* Poner y quitar notas. Arrastrando se ponen (o se quitan) varias. */
+    let pinta = null;
+    const cuadro = e => {
+      const r = $('#cuadros').getBoundingClientRect(), n = filasDe(actual).length;
+      const c = Math.floor((e.clientX - r.left) / r.width * vista), f = Math.floor((e.clientY - r.top) / r.height * n);
+      return c < 0 || f < 0 || c >= vista || f >= n ? null : [f, trozo * vista + c];
+    };
+    const poner = e => {
+      const q = cuadro(e);
+      if (!q) return;
+      const [f, p] = q, bit = 1 << f;
+      if (pinta === null) { pinta = !(cancion[actual][p] & bit); recordar(); }
+      else if (!!(cancion[actual][p] & bit) === pinta) return;
+      cancion[actual][p] = pinta ? cancion[actual][p] | bit : cancion[actual][p] & ~bit;
+      if (pinta && !sonando) { sonarFila(actual, f); brillar(f); }
+      refrescar();
+    };
+    $('#cuadros').onpointerdown = e => { if (!e.isPrimary) return; pinta = null; try { $('#cuadros').setPointerCapture(e.pointerId); } catch (x) {} poner(e); };
+    $('#cuadros').onpointermove = e => { if (pinta !== null && e.isPrimary) poner(e); };
+    $('#cuadros').onpointerup = $('#cuadros').onpointercancel = e => { if (e.isPrimary) pinta = null; };
+
+    /* ---------- Escuchar: se programa un poco por delante para que el ritmo no tiemble ---------- */
+    const marcar = p => {
+      pasoVisto = p;
+      todos('#cuadros .pasa').forEach(d => d.classList.remove('pasa'));
+      if (p < 0) return;
+      const t = Math.floor(p / vista);
+      if (t !== trozo && pinta === null) { trozo = t; montar(); }
+      filasDe(actual).forEach((_, f) => { const d = celda(f, p); if (d) d.classList.add('pasa'); if (cancion[actual][p] >> f & 1) brillar(f); });
+      Object.keys(cancion).forEach(i => { if (cancion[i][p]) { const b = $(`#instrumentos [data-id=${i}]`); b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 160); } });
+    };
+    const verTocar = () => { const b = $('#tocar'); b.classList.toggle('on', !!sonando); b.innerHTML = sonando ? ICONO.parar : ICONO.play; b.setAttribute('aria-label', sonando ? 'Parar' : 'Escuchar mi canción'); $('#grabar').setAttribute('aria-pressed', grabando); };
+    const dejar = () => { if (!sonando) return; clearInterval(sonando.id); sonando = null; grabando = false; parar = null; marcar(-1); verTocar(); };
+    const dura = () => 30 / VELOCIDADES[velocidad][1];
+    const empezar = () => {
+      despertar();
+      if (!audio) return;
+      let paso = 0, cuando = audio.currentTime + .12, actualP = 0, desde = cuando;
+      const yo = sonando = { cerca: () => { const total = largoAhora(), r = (audio.currentTime - desde) / dura(); return (actualP + (r > .55 ? 1 : 0)) % total; } };
+      const largoAhora = () => grabando ? Math.max(largo(), (trozo + 1) * vista) : largo();
+      const avanzar = () => {
+        if (sonando !== yo) return;
+        while (cuando < audio.currentTime + .1) {
+          if (cuando < audio.currentTime - .3) cuando = audio.currentTime + .05;
+          if (paso >= largoAhora()) paso = 0;
+          const p = paso, t = cuando;
+          for (const i in cancion) for (let f = 0; f < 8; f++) if (cancion[i][p] >> f & 1) sonarFila(i, f, t, .75);
+          if (grabando && !(p % 2)) sonar('platillo', 0, t, .5);
+          setTimeout(() => { if (sonando === yo) { actualP = p; desde = t; marcar(p); } }, Math.max(0, (t - audio.currentTime) * 1000));
+          cuando += dura();
+          paso++;
+        }
+      };
+      yo.id = setInterval(avanzar, 25);
+      parar = dejar;
+      verTocar();
+    };
+    $('#tocar').onclick = () => {
+      if (sonando) return dejar();
+      if (!alguna(0, PASOS)) return pedir('Primero pon alguna nota en los cuadritos, o toca el dado');
+      decir('');
+      empezar();
+    };
+    $('#grabar').onclick = () => {
+      if (grabando) { grabando = false; return verTocar(); }
+      recordar();
+      grabando = true;
+      sonando ? verTocar() : empezar();
+      refrescar();
+      pedir('¡Grabando! Toca los animales: se quedan en tu canción', '');
+    };
+
+    /* Sorpresa: una melodía que suena bien (o un ritmo) para el instrumento elegido. */
+    const RITMOS = [['x...x...', '..x...x.', '........', 'x.x.x.x.'], ['x..xx...', '..x...x.', '...x...x', 'x.x.x.x.'], ['x.x...x.', '....x...', '..x...x.', 'xxxxxxxx'], ['x...x.x.', '..x...xx', '........', '..x...x.']];
+    $('#dado').onclick = () => {
+      recordar();
+      const hasta = Math.max(largo(), (trozo + 1) * vista), l = cancion[actual];
+      if (actual === 'tambores') {
+        const r = uno(RITMOS);
+        for (let p = 0; p < hasta; p++) l[p] = r.reduce((t, x, i) => x[p % 8] === 'x' ? t | 1 << 3 - i : t, 0);
+      } else {
+        const buenas = [1, 2, 3, 5, 6, 8];
+        let n = entre(1, 4);
+        const motivo = () => Array.from({ length: 8 }, (_, p) => { if (p && Math.random() < (p % 2 ? .7 : .25)) return 0; n = Math.max(0, Math.min(5, n + entre(-2, 2))); return 1 << 8 - buenas[n]; });
+        const a = motivo(), b = motivo();
+        for (let p = 0; p < hasta; p++) l[p] = (Math.floor(p / 8) === 2 || Math.floor(p / 8) === 1 && hasta === 16 ? b : a)[p % 8];
+        /* Termina en do, para que suene a final. */
+        l[hasta - 2] = 1 << 7; l[hasta - 1] = 0;
+      }
+      refrescar();
+      pedir('¡Sorpresa! Cambia las notas que quieras', '');
+      if (!sonando) empezar();
+    };
+    $('#ritmico').onclick = () => { velocidad = (velocidad + 1) % 3; decir(VELOCIDADES[velocidad][2]); refrescar(); };
+    $('#deshacer').onclick = () => { if (historia.length) cancion = JSON.parse(historia.pop()); refrescar(); };
+    $('#vaciar').onclick = () => {
+      if (!alguna(0, PASOS)) return;
+      if (Date.now() - seguro < 4000) { seguro = 0; recordar(); dejar(); cancion = vacia(); trozo = 0; montar(); return pedir('¡Canción nueva! Pon las notas que quieras'); }
+      seguro = Date.now();
+      decir('¿Borramos la canción? Toca otra vez la papelera');
+    };
+    todos('#instrumentos button').forEach(b => { b.onclick = () => {
+      actual = b.dataset.id;
+      montar();
+      if (!sonando) { decir(INSTRUMENTOS[actual][0]); }
+    }; });
+
+    const ajustar = () => { const v = innerWidth >= 900 ? 16 : 8; if (v !== vista || !$('#cuadros').children.length) { const p = trozo * vista; vista = v; trozo = Math.floor(p / v); montar(); } };
+    addEventListener('resize', ajustar);
+    addEventListener('keydown', e => {
+      if (e.repeat) return;
+      const n = filasDe(actual).length;
+      if (/^[1-8]$/.test(e.key) && e.key <= n) tocarFila(n - e.key);
+      if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); $('#tocar').click(); }
+    });
+    ajustar();
+    verTocar();
+    pedir('Pon notas en los cuadritos. ¡Luego dale al botón verde!');
+  };
+
+  /* ---------- Arranque ---------- */
+  Vega.app === 'estudio' ? estudio() : reto(Vega.nivel);
+}
+</script>

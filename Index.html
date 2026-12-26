@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@500;600&display=swap">
+<style>
+  :root { color-scheme: light; --noche: #0b4a56; --tinta: #12343b; --crema: #fff6e3; --sol: #ffd23f; --coral: #e8543f; --borde: #dcae72; }
+  * { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--noche); color: var(--tinta); font: 20px/1.4 Andika, "Trebuchet MS", sans-serif; overflow: hidden;
+    touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  h1, h2, .grande { font-family: Fredoka, "Trebuchet MS", sans-serif; font-weight: 600; line-height: 1.08; margin: 0; }
+  h1 { font-size: clamp(32px, 5.2vw, 54px); color: #fff; text-align: center; text-wrap: balance; }
+  h2 { font-size: 30px; }
+  p { margin: 0; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 0; background: none; padding: 0; }
+  button:focus-visible, input:focus-visible { outline: 5px solid #fff; outline-offset: 3px; }
+  [hidden] { display: none !important; }
+
+  #fondo { position: fixed; inset: 0; width: 100%; height: 100%; }
+  #todo { position: relative; height: 100%; display: flex; flex-direction: column; }
+  #barra { display: flex; align-items: center; gap: 14px; padding: 14px 22px; min-height: 92px; }
+  #barra .hueco { flex: 1; }
+  .redondo { width: 64px; height: 64px; border-radius: 50%; background: var(--crema); box-shadow: 0 5px 0 var(--borde); display: grid; place-items: center; flex: none; }
+  .redondo svg { width: 36px; height: 36px; }
+  .redondo:active, .boton:active, .ficha:active { transform: translateY(4px); }
+  #quien { display: flex; align-items: center; gap: 12px; background: var(--crema); border-radius: 40px; padding: 5px 20px 5px 6px; min-height: 64px; box-shadow: 0 5px 0 var(--borde); font-weight: 700; }
+  #quien svg { width: 54px; height: 54px; }
+  #quien span { white-space: nowrap; }
+  #quien .cuenta { display: flex; align-items: center; gap: 4px; }
+  #quien .cuenta svg { width: 30px; height: 30px; }
+
+  #pantalla { flex: 1; min-height: 0; overflow-y: auto; padding: 0 24px 16px; display: flex; flex-direction: column; }
+  .centro { margin: auto; width: 100%; max-width: 980px; display: flex; flex-direction: column; align-items: center; gap: 26px; }
+  #sello { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 16px 12px; color: var(--tinta); font-weight: 700; font-size: 17px; }
+  #sello svg { width: 26px; height: 26px; }
+
+  .fila { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; }
+  .ficha { width: 168px; padding: 14px 10px 12px; border-radius: 34px; background: var(--crema); box-shadow: 0 7px 0 var(--borde); text-align: center; font-weight: 700; font-size: 22px; line-height: 1.2; }
+  .ficha svg { display: block; width: 116px; height: 116px; margin: 0 auto 6px; }
+  .boton { min-height: 72px; padding: 10px 34px; border-radius: 40px; background: var(--sol); box-shadow: 0 7px 0 #d99a1c; font: 600 26px/1.1 Fredoka, "Trebuchet MS", sans-serif; }
+  .boton.claro { background: var(--crema); box-shadow: 0 7px 0 var(--borde); }
+  .boton.rojo { background: var(--coral); box-shadow: 0 7px 0 #a83324; color: #fff; }
+  .hoja .boton.claro { background: #fff; }
+  .boton:disabled { opacity: .45; }
+  .hoja { background: var(--crema); border-radius: 40px; padding: 30px; width: 100%; max-width: 720px; display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center; }
+  .hoja h1 { color: var(--tinta); font-size: clamp(28px, 4.4vw, 42px); }
+  .aviso:empty { display: none; }
+  .aviso { color: #a32a18; font-weight: 700; min-height: 28px; }
+  #nombre { width: 100%; max-width: 420px; height: 78px; border: 5px solid #17808a; border-radius: 28px; background: #fff; text-align: center; font-size: 34px; font-weight: 700; user-select: text; -webkit-user-select: text; }
+
+  .rejilla { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 14px; }
+  .rejilla button { width: min(116px, 100%); aspect-ratio: 1; border-radius: 28px; background: #fff; border: 5px solid #f0dcb6; padding: 7px; }
+  .rejilla button[aria-pressed=true] { border-color: var(--coral); }
+  .rejilla svg { width: 100%; height: 100%; display: block; }
+  .huecos { display: flex; gap: 12px; }
+  .huecos i { width: 66px; height: 66px; border-radius: 20px; border: 4px dashed #cfa96a; padding: 5px; }
+  .huecos i.lleno { border: 4px solid var(--sol); background: #fff; }
+  .huecos svg { width: 100%; height: 100%; display: block; }
+
+  #planetas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 26px; width: 100%; justify-items: center; }
+  #planetas button { width: 100%; color: #fff; font: 600 27px/1.1 Fredoka, "Trebuchet MS", sans-serif; }
+  #planetas button:nth-child(3n+2) { transform: translateY(20px); }
+  #planetas button > svg { display: block; width: min(100%, 24vh, 250px); margin: 0 auto; overflow: visible; }
+  #planetas .nombre { display: inline-block; background: #0b4a56; border-radius: 26px; padding: 7px 18px 8px; margin-top: -4px; position: relative; }
+  #planetas .trio { margin-top: 2px; } #planetas .trio svg { width: 26px; height: 26px; animation: none; }
+  #planetas small { display: block; font: 700 17px/1.4 Andika, sans-serif; min-height: 24px; color: #cfeeea; }
+  #planetas .pronto svg { opacity: .72; }
+  #planetas button:active svg { transform: scale(.95); }
+
+  .apps .ficha { width: 236px; padding: 18px 16px; }
+  .apps small { display: block; min-height: 34px; margin-top: 8px; font-size: 17px; }
+  .trio { display: flex; justify-content: center; gap: 4px; margin-top: 8px; }
+  .trio svg { width: 34px; height: 34px; margin: 0; }
+  #juego { position: fixed; inset: 0; z-index: 4; background: #fff1d6; display: flex; flex-direction: column; }
+  #juego header { display: flex; align-items: center; gap: 16px; padding: 10px 22px 12px; }
+  #juego header h2 { flex: 1; }
+  #juego header .nivel { display: flex; align-items: center; gap: 12px; font: 600 24px/1 Fredoka, sans-serif; white-space: nowrap; }
+  #juego .nivel button { width: 60px; height: 60px; border-radius: 50%; background: var(--sol); box-shadow: 0 5px 0 #d99a1c; font-size: 38px; line-height: 1; }
+  #juego .nivel button:disabled { opacity: .3; }
+  #juego header .marca { font-size: 16px; font-weight: 700; }
+  #juego iframe { flex: 1; min-height: 0; width: 100%; border: 0; }
+  #fin { position: absolute; inset: 0; background: rgba(11, 74, 86, .93); display: grid; place-items: center; padding: 20px; }
+  #fin .trio svg { width: clamp(80px, 15vw, 130px); height: auto; }
+  #premio { display: flex; align-items: center; gap: 20px; background: var(--crema); border-radius: 32px; padding: 12px 30px 12px 14px; font: 600 26px/1.2 Fredoka, sans-serif; animation: brotar .6s cubic-bezier(.3, 1.8, .5, 1) 1.1s backwards; }
+  #premio svg { width: 110px; height: 110px; }
+  #bajarla { display: grid; place-items: center; color: inherit; text-decoration: none; }
+  #tarjeta { width: min(100%, 560px, 58vh); border-radius: 26px; display: block; -webkit-touch-callout: default; user-select: auto; -webkit-user-select: auto; }
+  .falta { color: #fff; font-weight: 700; }
+  .album { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; width: 100%; }
+  .album button, .album div { aspect-ratio: 1; border-radius: 22px; padding: 6px; background: #fff; border: 4px solid var(--sol); }
+  .album div { border: 4px dashed #cfa96a; background: none; display: grid; place-items: center; font: 600 32px Fredoka, sans-serif; color: #b58c4d; }
+  .album svg { display: block; width: 100%; height: 100%; }
+
+  .lista { list-style: none; margin: 0; padding: 0; width: 100%; text-align: left; }
+  .lista li { display: flex; align-items: center; gap: 14px; padding: 12px 4px; border-top: 3px solid #f0dcb6; }
+  .lista li > div:first-child { flex: 1; }
+  .lista .trio { margin: 0; }
+  .lista span { font-size: 17px; }
+  .texto { text-align: left; font-size: 18px; display: grid; gap: 12px; }
+  #cargando { position: fixed; inset: 0; z-index: 7; background: rgba(11, 74, 86, .75); display: grid; place-items: center; }
+  #cargando svg { width: 150px; animation: latir 1s ease-in-out infinite alternate; }
+  @keyframes latir { to { transform: scale(1.16) rotate(8deg); } }
+
+  /* Movimiento */
+  .ojo { transform-box: fill-box; transform-origin: center; animation: parpadeo 4.6s infinite; }
+  @keyframes parpadeo { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(.1); } }
+  #sitio { width: 150px; height: 150px; }
+  #mascota { position: fixed; left: 0; top: 0; width: 118px; height: 118px; z-index: 3; touch-action: manipulation; }
+  #mascota.viaja { pointer-events: none; }
+  #mascota svg { display: block; width: 100%; height: 100%; overflow: visible; animation: flotar 3.4s ease-in-out infinite; }
+  #mascota:active svg { scale: .9; }
+  #mascota span { position: absolute; bottom: 104%; left: 50%; translate: -50% 0; background: #fff; border-radius: 24px; padding: 8px 18px; font-weight: 700; white-space: nowrap; animation: brotar .3s; }
+  #mascota.izq span { left: 0; translate: 0 0; } #mascota.der span { left: auto; right: 0; translate: 0 0; } #mascota.arriba span { bottom: auto; top: 104%; }
+  .chispa { position: fixed; left: 0; top: 0; width: 20px; height: 20px; z-index: 2; pointer-events: none; }
+  @keyframes flotar { 0%, 100% { transform: translateY(5px) rotate(-5deg); } 50% { transform: translateY(-8px) rotate(6deg); } }
+  #puntos circle { animation: titilar 3s ease-in-out infinite alternate; }
+  @keyframes titilar { to { opacity: .1; } }
+  #fugaz { animation: caer 11s linear 2s infinite; opacity: 0; }
+  @keyframes caer { 0% { opacity: 0; transform: translate(1150px, 20px); } 1% { opacity: 1; } 7% { opacity: 0; transform: translate(560px, 330px); } 100% { opacity: 0; transform: translate(560px, 330px); } }
+  .nube { animation: pasar 80s linear infinite; }
+  @keyframes pasar { from { transform: translateX(-320px); } to { transform: translateX(1300px); } }
+  .ficha svg { transition: transform .2s; } .fila .ficha { animation: brotar .45s cubic-bezier(.3, 1.5, .5, 1) backwards; }
+  .ficha:nth-child(2) { animation-delay: .07s !important; } .ficha:nth-child(3) { animation-delay: .14s !important; } .ficha:nth-child(4) { animation-delay: .21s !important; }
+  @keyframes brotar { from { opacity: 0; transform: scale(.6); } }
+  #planetas button > svg { animation: mecer 4s ease-in-out infinite alternate; }
+  #planetas button:nth-child(2n) svg { animation-duration: 5.2s; animation-delay: -2s; }
+  #planetas button:nth-child(3n) svg { animation-duration: 4.6s; animation-delay: -3s; }
+  @keyframes mecer { from { translate: 0 -5px; rotate: -2deg; } to { translate: 0 7px; rotate: 3deg; } }
+  #cohete { position: fixed; left: 0; top: 0; width: 120px; height: 180px; z-index: 5; pointer-events: none; }
+  #cohete svg { width: 100%; height: 100%; overflow: visible; }
+  .llama { transform-box: fill-box; transform-origin: top; animation: arder .16s linear infinite alternate; }
+  @keyframes arder { to { transform: scaleY(.68); } }
+  #fin .trio svg { animation: brotar .55s cubic-bezier(.3, 1.8, .5, 1) backwards; }
+  #fin .trio svg:nth-child(2) { animation-delay: .3s; } #fin .trio svg:nth-child(3) { animation-delay: .6s; }
+  .papel { position: fixed; left: 50%; top: 42%; width: 30px; height: 30px; margin: -15px; pointer-events: none; z-index: 6; }
+  .papel svg { display: block; }
+  @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } #fugaz { opacity: 0; } }
+  @media (max-width: 640px) {
+    #barra { padding: 10px 12px; gap: 8px; min-height: 80px; }
+    #pantalla { padding: 0 14px 12px; }
+    #planetas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #planetas button:nth-child(n) { transform: none; }
+    .ficha { width: 144px; } .ficha svg { width: 92px; height: 92px; }
+    .hoja { padding: 22px 16px; border-radius: 30px; }
+    .rejilla { gap: 9px; } .album { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    #mascota { width: 84px; height: 84px; }
+    #quien span:not(.cuenta) { display: none; } #planetas .nombre { font-size: 20px; padding-inline: 12px; }
+    #juego header { padding: 8px 12px; gap: 8px; } #juego .nivel { gap: 6px; font-size: 18px; } #juego .nivel button { width: 48px; height: 48px; } #juego header { flex-wrap: wrap; row-gap: 0; } #juego header .marca { order: 9; width: 100%; text-align: center; font-size: 14px; } #juego header h2 { font-size: 22px; }
+  }
+  .hoja button:focus-visible, .hoja input:focus-visible, .hoja a:focus-visible, #juego button:focus-visible { outline-color: #12343b; }
+  @media (hover: hover) {
+    .ficha:hover, .boton:not(:disabled):hover, .redondo:hover, #quien:hover, .rejilla button:hover { filter: brightness(1.06); }
+    .ficha:hover svg, #planetas button:hover > svg { scale: 1.06; }
+  }
+  @media (max-height: 700px) and (min-width: 641px) {
+    #barra { min-height: 80px; padding-block: 8px; }
+    .centro { gap: 14px; } .hoja { padding: 18px 26px; gap: 12px; }
+    .rejilla button { width: 84px; } .rejilla.seguida { --n: 10 !important; gap: 6px; } .rejilla.seguida button { width: 66px; border-radius: 20px; padding: 3px; }
+    #tarjeta { width: min(100%, 48vh); } .hoja p { font-size: 18px; }
+    #sello { padding-block: 4px 6px; }
+    #planetas button { font-size: 23px; } #planetas button > svg { width: min(100%, 21vh); } #planetas small { min-height: 0; font-size: 16px; }
+  }
+  /* Móvil en horizontal */
+  @media (max-height: 500px) and (orientation: landscape) {
+    #barra { min-height: 58px; padding: 6px 14px; } .redondo { width: 48px; height: 48px; } .redondo svg { width: 26px; height: 26px; }
+    #quien { min-height: 48px; padding-block: 2px; font-size: 17px; } #quien svg { width: 40px; height: 40px; } #quien .cuenta svg { width: 24px; height: 24px; }
+    #pantalla { padding: 0 14px 6px; } #sello { padding: 2px 10px 4px; font-size: 14px; } #sello svg { width: 20px; height: 20px; }
+    .centro { gap: 12px; } h1, .hoja h1 { font-size: 28px; } #sitio { display: none; }
+    .ficha { width: 136px; padding: 8px 8px 10px; border-radius: 24px; font-size: 18px; } .ficha svg { width: 72px; height: 72px; }
+    #planetas { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; } #planetas button { font-size: 16px; } #planetas button:nth-child(3n+2) { transform: none; } #planetas button:nth-child(2n) { transform: translateY(14px); }
+    #planetas button > svg { width: min(100%, 38vh); } #planetas .nombre { padding: 5px 10px 6px; border-radius: 18px; } #planetas small { font-size: 14px; }
+    .hoja { max-width: 780px; padding: 12px 20px; gap: 8px; border-radius: 26px; } .hoja p { font-size: 16px; }
+    .boton { min-height: 50px; font-size: 20px; padding: 6px 26px; } .huecos i { width: 48px; height: 48px; border-radius: 14px; padding: 3px; }
+    .rejilla:not(.seguida) { --n: 8 !important; } .rejilla:not(.seguida) button { width: 74px; border-radius: 18px; padding: 3px; } #nombre { height: 56px; font-size: 26px; }
+    #tarjeta { width: min(100%, 60vh); } #mascota { width: 64px; height: 64px; }
+    #juego header { padding: 4px 14px 6px; } #juego header h2 { font-size: 22px; } #juego .nivel button { width: 44px; height: 44px; font-size: 30px; } #juego .nivel { font-size: 18px; }
+    #juego header .marca { font-size: 14px; } #fin .centro { gap: 8px; } #fin .trio svg { width: 74px; } #premio { padding: 4px 20px 4px 8px; font-size: 20px; } #premio svg { width: 62px; height: 62px; }
+  }
+  @media (max-width: 400px) { #juego header h2 { font-size: 16px; } #juego .nivel { font-size: 16px; } #juego .nivel button { width: 44px; height: 44px; } #juego .redondo { width: 52px; height: 52px; } }
+</style>
+</head>
+<body>
+<svg id="fondo" viewBox="0 0 1200 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <defs><linearGradient id="cielo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b4a56"/><stop offset=".55" stop-color="#1c8a90"/><stop offset=".84" stop-color="#f3bd8a"/></linearGradient></defs>
+  <path fill="url(#cielo)" d="M0 0h1200v900H0z"/>
+  <g id="puntos" fill="#dff5ee"></g>
+  <g id="fugaz"><path d="M0 0 120-63" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".5"/><circle r="7" fill="#fff"/></g>
+  <g class="nube" fill="#fff" opacity=".2"><path d="M40 560q-34 0-34-28t36-28q12-40 56-34 24-34 62-14 34 0 36 34 46-2 46 34t-40 36Z"/></g>
+  <g class="nube" fill="#fff" opacity=".15" style="animation-duration:120s;animation-delay:-70s"><path d="M40 330q-34 0-34-28t36-28q12-40 56-34 24-34 62-14 34 0 36 34 46-2 46 34t-40 36Z"/></g>
+  <path fill="#f09a70" d="M0 790Q180 700 390 770T780 745T1200 780V900H0Z"/>
+  <path fill="#e27a58" d="M0 845Q250 775 520 830T1200 815V900H0Z"/>
+  <path fill="#ffd9a3" d="M0 868Q330 822 640 856T1200 850V900H0Z"/>
+</svg>
+<div id="todo">
+  <div id="barra"></div>
+  <div id="pantalla"></div>
+  <div id="sello"></div>
+</div>
+<button id="mascota" aria-label="Estrella: tócala para que hable"></button>
+<div id="juego" hidden></div>
+<div id="cargando" role="status" aria-label="Cargando" hidden></div>
+
+<script>
+{
+  const VERSION = 5;
+  const CATALOGO = <?!= catalogo ?>;
+  const $ = s => document.querySelector(s);
+  const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+
+  /* ---------- Dibujos ---------- */
+  const svg = (dentro, caja) => `<svg viewBox="${caja || '0 0 100 100'}" aria-hidden="true">${dentro}</svg>`;
+  const ESTRELLA = 'M50 12 61 37 88 40 68 59 74 86 50 72 26 86 32 59 12 40 39 37Z';
+  const estrella = llena => svg(`<path d="${ESTRELLA}" fill="${llena ? '#ffd23f' : '#e3d3b4'}" stroke="${llena ? '#ffd23f' : '#e3d3b4'}" stroke-width="12" stroke-linejoin="round"/>`);
+  const trio = n => `<div class="trio" role="img" aria-label="${n} de 3 estrellas">${[1, 2, 3].map(i => estrella(i <= n)).join('')}</div>`;
+  const VEGA = svg(`<path d="${ESTRELLA}" fill="#ffd23f" stroke="#ffd23f" stroke-width="14" stroke-linejoin="round"/>
+    <path d="M74 86 50 72 68 59 88 40" fill="#f2b01e" opacity=".45"/>
+    <g class="ojo"><circle cx="41" cy="50" r="5" fill="#12343b"/><circle cx="59" cy="50" r="5" fill="#12343b"/><circle cx="43" cy="48" r="1.7" fill="#fff"/><circle cx="61" cy="48" r="1.7" fill="#fff"/></g>
+    <circle cx="33" cy="58" r="4.5" fill="#f58a5b"/><circle cx="67" cy="58" r="4.5" fill="#f58a5b"/>
+    <path d="M43 58q7 9 14 0" fill="none" stroke="#12343b" stroke-width="3.4" stroke-linecap="round"/>`);
+
+  const ojos = (y, d) => `<g class="ojo"><circle cx="${50 - d}" cy="${y}" r="5" fill="#12343b"/><circle cx="${50 + d}" cy="${y}" r="5" fill="#12343b"/><circle cx="${52 - d}" cy="${y - 2}" r="1.7" fill="#fff"/><circle cx="${52 + d}" cy="${y - 2}" r="1.7" fill="#fff"/></g>`;
+  const morro = (y, c) => `<ellipse cx="50" cy="${y + 4}" rx="15" ry="11" fill="${c}"/><ellipse cx="50" cy="${y}" rx="5" ry="3.6" fill="#12343b"/><path d="M43 ${y + 6}q3.500 5 7 0 3.500 5 7 0" fill="none" stroke="#12343b" stroke-width="2.600" stroke-linecap="round"/>`;
+  const cara = c => `<ellipse cx="50" cy="55" rx="33" ry="30" fill="${c}"/>`;
+  const AVATARES = {
+    gato: '<path d="M20 46 20 14 44 28ZM80 46 80 14 56 28Z" fill="#f08a4b" stroke="#f08a4b" stroke-width="5" stroke-linejoin="round"/><path d="M26 32V22l9 7ZM74 32V22l-9 7Z" fill="#ffd0ae"/>' + cara('#f08a4b') + '<path d="M50 26v10M41 27l2 8M59 27l-2 8" stroke="#c9602a" stroke-width="4" stroke-linecap="round"/><path d="M8 58l14 2M9 69l13-3M92 58l-14 2M91 69l-13-3" stroke="#12343b" stroke-width="2" stroke-linecap="round"/>' + ojos(51, 14) + morro(62, '#ffe6d3'),
+    perro: cara('#e9b872') + '<path d="M22 28Q4 32 9 62q3 12 13 6 8-20 12-38ZM78 28q18 4 13 34-3 12-13 6-8-20-12-38Z" fill="#8f5a30"/>' + ojos(49, 13) + morro(61, '#fff3df') + '<path d="M46 72h8v8a4 4 0 0 1-8 0Z" fill="#e8543f"/>',
+    conejo: '<ellipse cx="36" cy="25" rx="10" ry="24" fill="#f3f0ea"/><ellipse cx="64" cy="25" rx="10" ry="24" fill="#f3f0ea"/><ellipse cx="36" cy="26" rx="4.500" ry="16" fill="#f5a7a0"/><ellipse cx="64" cy="26" rx="4.500" ry="16" fill="#f5a7a0"/><ellipse cx="50" cy="63" rx="31" ry="27" fill="#f3f0ea"/><circle cx="29" cy="70" r="5" fill="#f5a7a0"/><circle cx="71" cy="70" r="5" fill="#f5a7a0"/>' + ojos(59, 13) + '<ellipse cx="50" cy="68" rx="4.500" ry="3.500" fill="#e8543f"/><path d="M43 73q3.500 5 7 0 3.500 5 7 0" fill="none" stroke="#12343b" stroke-width="2.600" stroke-linecap="round"/>',
+    oso: '<circle cx="24" cy="29" r="13" fill="#9a6236"/><circle cx="76" cy="29" r="13" fill="#9a6236"/><circle cx="24" cy="29" r="6" fill="#e0ae7c"/><circle cx="76" cy="29" r="6" fill="#e0ae7c"/>' + cara('#9a6236') + ojos(50, 14) + morro(62, '#f0cba2'),
+    rana: '<circle cx="30" cy="28" r="15" fill="#5fb04a"/><circle cx="70" cy="28" r="15" fill="#5fb04a"/><ellipse cx="50" cy="57" rx="37" ry="28" fill="#5fb04a"/><ellipse cx="50" cy="68" rx="26" ry="14" fill="#b9e08a"/><circle cx="30" cy="27" r="9" fill="#fff"/><circle cx="70" cy="27" r="9" fill="#fff"/><circle cx="31" cy="28" r="5" fill="#12343b"/><circle cx="69" cy="28" r="5" fill="#12343b"/><path d="M28 58q22 20 44 0" fill="none" stroke="#12343b" stroke-width="3.400" stroke-linecap="round"/>',
+    panda: '<circle cx="23" cy="29" r="13" fill="#2b3a40"/><circle cx="77" cy="29" r="13" fill="#2b3a40"/>' + cara('#f7f5ef') + '<ellipse cx="35" cy="51" rx="10" ry="12" fill="#2b3a40" transform="rotate(25 35 51)"/><ellipse cx="65" cy="51" rx="10" ry="12" fill="#2b3a40" transform="rotate(-25 65 51)"/><circle cx="37" cy="50" r="4" fill="#fff"/><circle cx="63" cy="50" r="4" fill="#fff"/>' + morro(65, '#f7f5ef'),
+    zorro: '<path d="M16 52 14 12 44 30ZM84 52 86 12 56 30Z" fill="#e2622b" stroke="#e2622b" stroke-width="4" stroke-linejoin="round"/><path d="M14 44Q50 14 86 44 80 68 50 88 20 68 14 44Z" fill="#e2622b"/><path d="M15 47Q34 48 50 88 22 72 15 47ZM85 47Q66 48 50 88 78 72 85 47Z" fill="#fff3e2"/>' + ojos(50, 15) + '<ellipse cx="50" cy="83" rx="6" ry="4.500" fill="#12343b"/>',
+    buho: '<path d="M20 40 18 12 42 24H58L82 12 80 40Z" fill="#7a5aa6"/><ellipse cx="50" cy="56" rx="34" ry="33" fill="#7a5aa6"/><path d="M30 70q20 34 40 0Z" fill="#c9b3e6"/><circle cx="35" cy="47" r="16" fill="#fff"/><circle cx="65" cy="47" r="16" fill="#fff"/><circle cx="37" cy="48" r="7" fill="#12343b"/><circle cx="63" cy="48" r="7" fill="#12343b"/><circle cx="39" cy="45" r="2.400" fill="#fff"/><circle cx="65" cy="45" r="2.400" fill="#fff"/><path d="M43 58h14l-7 12Z" fill="#ffb12e"/>',
+    invitado: '<path d="M14 88Q16 62 50 62T86 88Z" fill="#e8543f"/><circle cx="50" cy="42" r="28" fill="#cfeeea" stroke="#fff" stroke-width="6"/><path d="M28 40a22 22 0 0 1 44 0q-22 10-44 0Z" fill="#17808a"/><path d="M36 33q5-9 14-10" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="50" cy="79" r="5" fill="#ffd23f"/>',
+    nuevo: '<circle cx="50" cy="50" r="38" fill="#17808a"/><path d="M50 30v40M30 50h40" stroke="#fff" stroke-width="12" stroke-linecap="round"/>',
+    llave: '<circle cx="50" cy="50" r="38" fill="#e8543f"/><circle cx="38" cy="44" r="12" fill="none" stroke="#fff" stroke-width="8"/><path d="M47 53 70 72M60 64l7-8" stroke="#fff" stroke-width="8" stroke-linecap="round"/>'
+  };
+  const NOMBRES_AVATAR = { gato: 'gato', perro: 'perro', conejo: 'conejo', oso: 'oso', rana: 'rana', panda: 'panda', zorro: 'zorro', buho: 'búho' };
+  const DIBUJOS = {
+    sol: ['sol', '<path d="M50 6v16M50 78v16M6 50h16M78 50h16M19 19l11 11M70 70l11 11M81 19 70 30M30 70 19 81" stroke="#f2a51e" stroke-width="8" stroke-linecap="round"/><circle cx="50" cy="50" r="23" fill="#ffd23f"/>'],
+    luna: ['luna', '<path d="M64 12A40 40 0 1 0 88 64 33 33 0 0 1 64 12Z" fill="#5b7fc7"/>'],
+    casa: ['casa', '<path d="M20 46h60v42H20Z" fill="#ffd9a3"/><path d="M8 50 50 12 92 50Z" fill="#e8543f"/><path d="M42 62h17v26H42Z" fill="#17808a"/>'],
+    flor: ['flor', '<path d="M50 52v40M50 80q14-2 18-14" stroke="#5fb04a" stroke-width="7" fill="none" stroke-linecap="round"/><g fill="#ee6f9d"><circle cx="50" cy="20" r="13"/><circle cx="68" cy="33" r="13"/><circle cx="61" cy="54" r="13"/><circle cx="39" cy="54" r="13"/><circle cx="32" cy="33" r="13"/></g><circle cx="50" cy="39" r="11" fill="#ffd23f"/>'],
+    pez: ['pez', '<path d="M66 50 94 28V72Z" fill="#d9691f"/><ellipse cx="42" cy="50" rx="35" ry="24" fill="#f59331"/><path d="M50 28q10 22 0 44" stroke="#fff" stroke-width="6" fill="none"/><circle cx="26" cy="45" r="5" fill="#12343b"/>'],
+    barco: ['barco', '<path d="M48 10v52" stroke="#8f5a30" stroke-width="6"/><path d="M54 14 84 56H54Z" fill="#e8543f"/><path d="M42 24V56H18Z" fill="#ffd23f"/><path d="M8 64H92L78 88H22Z" fill="#17808a"/>'],
+    arbol: ['árbol', '<path d="M43 56h14v36H43Z" fill="#8f5a30"/><circle cx="50" cy="32" r="24" fill="#5fb04a"/><circle cx="31" cy="48" r="18" fill="#5fb04a"/><circle cx="69" cy="48" r="18" fill="#4a963a"/><circle cx="42" cy="30" r="5" fill="#e8543f"/><circle cx="62" cy="44" r="5" fill="#e8543f"/>'],
+    corazon: ['corazón', '<path d="M50 88C-10 50 14 8 50 32 86 8 110 50 50 88Z" fill="#e8543f"/><path d="M26 36q3-8 11-8" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/>'],
+    globo: ['globo', '<path d="M50 70q-8 12 2 26" stroke="#12343b" stroke-width="3" fill="none"/><path d="M50 64l-7 10h14Z" fill="#5a3f86"/><ellipse cx="50" cy="38" rx="26" ry="31" fill="#7a5aa6"/><path d="M36 30q3-10 11-12" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>']
+  };
+  const ICONOS = {
+    atras: '<path d="M62 18 28 50 62 82" fill="none" stroke="#12343b" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>',
+    sonido: '<path d="M10 38h18L52 16V84L28 62H10Z" fill="#12343b"/><path d="M66 34q12 16 0 32M78 22q22 28 0 56" fill="none" stroke="#12343b" stroke-width="8" stroke-linecap="round"/>',
+    silencio: '<path d="M10 38h18L52 16V84L28 62H10Z" fill="#12343b"/><path d="M66 38 90 62M90 38 66 62" stroke="#e8543f" stroke-width="9" stroke-linecap="round"/>',
+    mayores: '<circle cx="36" cy="26" r="16" fill="#12343b"/><path d="M6 88V72q0-24 30-24 16 0 24 8-10 6-10 20v12Z" fill="#12343b"/><circle cx="74" cy="50" r="12" fill="#17808a"/><path d="M54 88v-8q0-14 20-14t20 14v8Z" fill="#17808a"/>'
+  };
+
+  /* Cromos del álbum: el primero llega con 3 estrellas y los demás cada 6 más. */
+  const CROMOS = [
+    ['cohete', '<path d="M42 78h16l-8 18Z" fill="#ffd23f"/><path d="M34 56 16 80l22-6ZM66 56l18 24-22-6Z" fill="#17808a"/><path d="M50 4Q78 34 64 78H36Q22 34 50 4Z" fill="#e8543f"/><circle cx="50" cy="42" r="11" fill="#cfeeea" stroke="#fff" stroke-width="5"/>'],
+    ['dinosaurio', '<path d="M30 40 22 30 34 30 36 18 46 26Z" fill="#f28c38"/><path d="M8 78q14 4 20-14Q32 30 54 34V18q0-10 12-10h16q12 0 12 12v10q0 6-6 6H72V66q0 14-10 18v10H50V84H40v10H28V82Q12 88 8 78Z" fill="#5fb04a"/><circle cx="74" cy="19" r="4" fill="#12343b"/>'],
+    ['platillo', '<path d="M34 60 20 94H80L66 60Z" fill="#ffd23f" opacity=".7"/><path d="M28 44a22 24 0 0 1 44 0Z" fill="#8fd6d2"/><circle cx="50" cy="36" r="9" fill="#5fb04a"/><circle cx="47" cy="35" r="2" fill="#12343b"/><circle cx="54" cy="35" r="2" fill="#12343b"/><ellipse cx="50" cy="52" rx="44" ry="15" fill="#7a5aa6"/><g fill="#ffd23f"><circle cx="24" cy="53" r="4"/><circle cx="50" cy="58" r="4"/><circle cx="76" cy="53" r="4"/></g>'],
+    ['helado', '<path d="M30 52H70L50 96Z" fill="#e9b872"/><path d="M38 54 56 82M62 54 44 82" stroke="#c98f45" stroke-width="3"/><circle cx="35" cy="42" r="16" fill="#ee6f9d"/><circle cx="65" cy="42" r="16" fill="#8fd676"/><circle cx="50" cy="27" r="17" fill="#fff0cf" stroke="#f3dcae" stroke-width="2"/><circle cx="50" cy="8" r="6" fill="#e8543f"/>'],
+    ['robot', '<path d="M50 20V8" stroke="#12343b" stroke-width="5"/><circle cx="50" cy="8" r="6" fill="#e8543f"/><rect x="20" y="20" width="60" height="40" rx="12" fill="#4d7fd1"/><circle cx="38" cy="38" r="8" fill="#ffd23f"/><circle cx="62" cy="38" r="8" fill="#ffd23f"/><path d="M40 52h20" stroke="#fff" stroke-width="4" stroke-linecap="round"/><rect x="28" y="64" width="44" height="26" rx="8" fill="#2d56a0"/><path d="M18 70v14M82 70v14" stroke="#4d7fd1" stroke-width="9" stroke-linecap="round"/>'],
+    ['castillo', '<path d="M10 92V36h10v8h8v-8h10v18h24V36h10v8h8v-8h10v56Z" fill="#e9b872"/><path d="M40 92V74a10 10 0 0 1 20 0v18Z" fill="#8f5a30"/><path d="M50 54V14" stroke="#12343b" stroke-width="4"/><path d="M50 12 76 22 50 32Z" fill="#e8543f"/>'],
+    ['pulpo', '<path d="M18 56v22q0 12-8 14M34 62v30M50 62v32M66 62v30M82 56v22q0 12 8 14" stroke="#bd3f70" stroke-width="11" fill="none" stroke-linecap="round"/><path d="M14 62V44a36 36 0 0 1 72 0V62Q50 80 14 62Z" fill="#ee6f9d"/><circle cx="38" cy="44" r="5" fill="#12343b"/><circle cx="62" cy="44" r="5" fill="#12343b"/><path d="M43 54q7 7 14 0" stroke="#12343b" stroke-width="3.500" fill="none" stroke-linecap="round"/>'],
+    ['arcoíris', '<g fill="none" stroke-width="9"><path d="M10 74a40 40 0 0 1 80 0" stroke="#e8543f"/><path d="M19 74a31 31 0 0 1 62 0" stroke="#ffd23f"/><path d="M28 74a22 22 0 0 1 44 0" stroke="#5fb04a"/><path d="M37 74a13 13 0 0 1 26 0" stroke="#4d7fd1"/></g><g fill="#dcefee"><circle cx="16" cy="76" r="12"/><circle cx="30" cy="78" r="10"/><circle cx="84" cy="76" r="12"/><circle cx="70" cy="78" r="10"/></g>'],
+    ['guitarra', '<path d="M56 44 84 12" stroke="#8f5a30" stroke-width="9"/><path d="M78 6 94 20" stroke="#12343b" stroke-width="10" stroke-linecap="round"/><path d="M58 38q12 6 6 18-2 6 0 12 0 24-26 26Q8 92 8 64q2-18 20-18 6 0 10-4 8-10 20-4Z" fill="#f28c38"/><circle cx="42" cy="62" r="10" fill="#8f5a30"/>'],
+    ['ballena', '<path d="M46 30q-2-14-14-16M46 30q2-14 14-16" stroke="#8fd6d2" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M8 62Q10 34 44 34q26 0 32 22 4-8 0-20 10 2 12 10 6-8 10-6 0 40-34 46H34Q10 86 8 62Z" fill="#4d7fd1"/><path d="M9 68q24 8 48 0-6 18-24 18Q12 86 9 68Z" fill="#dbe8fb"/><circle cx="28" cy="56" r="4.500" fill="#12343b"/>'],
+    ['trofeo', '<path d="M26 20H8q0 28 24 30M74 20h18q0 28-24 30" fill="none" stroke="#d99a1c" stroke-width="7"/><path d="M24 10H76Q78 60 50 62 22 60 24 10Z" fill="#ffd23f"/><path d="M44 60h12v16H44Z" fill="#d99a1c"/><path d="M28 76H72V92H28Z" fill="#8f5a30"/>'],
+    ['corona', '<path d="M12 76 6 28 30 48 50 14 70 48 94 28 88 76Z" fill="#ffd23f" stroke="#ffd23f" stroke-width="5" stroke-linejoin="round"/><path d="M12 80H88V92H12Z" fill="#d99a1c"/><circle cx="50" cy="60" r="7" fill="#e8543f"/><circle cx="28" cy="64" r="5" fill="#17808a"/><circle cx="72" cy="64" r="5" fill="#17808a"/>']
+  ];
+  const cromosCon = estrellas => estrellas < 3 ? 0 : Math.min(CROMOS.length, 1 + Math.floor((estrellas - 3) / 6));
+
+  const PLANETAS = {
+    mates: ['#f28c38', '#c9601a', '<text x="100" y="121" font-size="58">123</text>', true],
+    lengua: ['#e8543f', '#b33222', '<text x="100" y="124" font-size="74">Aa</text>'],
+    ingles: ['#4d7fd1', '#2d56a0', '<path d="M52 72h96a14 14 0 0 1 14 14v32a14 14 0 0 1-14 14H92l-22 18v-18H52a14 14 0 0 1-14-14V86a14 14 0 0 1 14-14Z"/><text x="100" y="118" font-size="42" style="fill:#2d56a0">Hello</text>'],
+    naturaleza: ['#5fb04a', '#3c8030', '<path d="M100 146V96M100 118Q62 118 58 78 98 76 100 118ZM100 104q2-42 44-46 0 44-44 46Z" stroke="#fff" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>'],
+    musica: ['#ee6f9d', '#bd3f70', '<path d="M82 132V68l50-12v62" fill="none" stroke="#fff" stroke-width="10" stroke-linejoin="round"/><ellipse cx="70" cy="133" rx="17" ry="13"/><ellipse cx="120" cy="120" rx="17" ry="13"/>', true],
+    arte: ['#7a5aa6', '#553a80', '<path d="M100 54c-34 0-54 20-54 46s22 46 48 46c12 0 14-9 9-17s2-17 14-17h16c14 0 21-8 21-20 0-24-24-38-54-38Z"/><circle cx="72" cy="88" r="9" style="fill:#e8543f"/><circle cx="96" cy="74" r="9" style="fill:#f2a51e"/><circle cx="124" cy="82" r="9" style="fill:#5fb04a"/><circle cx="70" cy="114" r="9" style="fill:#4d7fd1"/>']
+  };
+  const planeta = id => {
+    const [color, sombra, dibujo, anillo] = PLANETAS[id] || ['#17808a', '#0b4a56', ''];
+    const aro = 'fill="none" stroke="#ffe2a8" stroke-width="11" transform="rotate(-14 100 100)"';
+    return svg(`<defs><clipPath id="p-${id}"><circle cx="100" cy="100" r="74"/></clipPath></defs>
+      ${anillo ? `<path d="M6 100a94 24 0 0 1 188 0" ${aro}/>` : ''}
+      <circle cx="100" cy="100" r="74" fill="${color}"/>
+      <g clip-path="url(#p-${id})"><path d="M30 62q50 22 90-6t70 10M14 138q60-22 100 4t80-8" fill="none" stroke="${sombra}" stroke-width="13" opacity=".35"/>
+      <path d="M150 10A110 110 0 0 1 60 180L190 200V10Z" fill="${sombra}" opacity=".5"/></g>
+      <path d="M38 78q10-26 34-36" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".7"/>
+      ${anillo ? `<path d="M6 100a94 24 0 0 0 188 0" ${aro}/>` : ''}
+      <g fill="#fff" font-family="Fredoka, sans-serif" font-weight="600" text-anchor="middle">${dibujo}</g>`, '0 14 200 172');
+  };
+
+  /* ---------- Servidor, memoria de la tableta y voz ---------- */
+  const espera = ms => new Promise(s => setTimeout(s, ms));
+  const srv = (funcion, ...datos) => new Promise((bien, mal) => {
+    google.script.run.withSuccessHandler(bien).withFailureHandler(mal)[funcion](...datos);
+    setTimeout(() => mal(Error('Google no contesta')), 45000);
+  });
+
+  const conEspera = async tarea => {
+    $('#cargando').hidden = false;
+    try { return await tarea(); }
+    catch (e) { console.error(e); return { error: 'conexion' }; }
+    finally { $('#cargando').hidden = true; }
+  };
+
+  const ERRORES = {
+    conexion: 'No hay conexión. Prueba otra vez.',
+    ocupado: 'Hay mucha gente jugando. Prueba otra vez.',
+    nombre_no_valido: 'Usa de 2 a 12 letras o números. Empieza por una letra.',
+    nombre_ocupado: 'Ese nombre ya lo usa alguien. Prueba con otro.',
+    no_coincide: 'El nombre o los dibujos no son esos. Prueba otra vez.',
+    espera: 'Demasiados intentos. Espera 10 minutos y prueba otra vez.',
+    demasiadas_altas: 'Hoy hay mucha gente nueva. Prueba dentro de un rato.',
+    falta_permiso: 'Hace falta el permiso de una persona mayor.',
+    no_encontrado: 'Hay que volver a entrar con el nombre y los dibujos.'
+  };
+  const mensaje = e => ERRORES[e] || 'Algo ha fallado. Prueba otra vez.';
+
+  /* Safari puede negar esta memoria: entonces se entra con el nombre y los dibujos. */
+  const memoria = {
+    leer(clave, defecto) { try { return JSON.parse(localStorage.getItem('vega_' + clave)) ?? defecto; } catch (e) { return defecto; } },
+    guardar(clave, valor) { try { localStorage.setItem('vega_' + clave, JSON.stringify(valor)); } catch (e) {} }
+  };
+  let conocidos = memoria.leer('jugadores', []);
+  const claveDe = id => (conocidos.find(c => c.id === id) || {}).clave;
+  const recordar = (j, clave) => {
+    conocidos = [{ id: j.id, llave: j.llave, nombre: j.nombre, avatar: j.avatar, clave: clave || claveDe(j.id) }, ...conocidos.filter(c => c.id !== j.id)].slice(0, 8);
+    memoria.guardar('jugadores', conocidos);
+  };
+  const olvidar = id => {
+    conocidos = conocidos.filter(c => c.id !== id);
+    memoria.guardar('jugadores', conocidos);
+  };
+
+  /* ---------- Envíos: las partidas se guardan en segundo plano, de una en una y en orden ----------
+     Sin conexión, o con mucha gente a la vez, se quedan en la tableta y se vuelven a mandar.
+     El servidor reconoce por su id una partida que ya le llegó y no la cuenta dos veces. */
+  const MES = 30 * 24 * 3600 * 1000;
+  let pendientes = memoria.leer('pendientes', []).filter(p => Date.now() - p.desde < MES), enviando = false, reintento = 0;
+  const avisarGuardado = texto => { const g = $('#guardado'); if (g) g.textContent = texto; };
+  const encolar = (funcion, ...datos) => {
+    pendientes = [...pendientes, { id: jugador.id, llave: jugador.llave, funcion, datos, desde: Date.now() }].slice(-60);
+    memoria.guardar('pendientes', pendientes);
+    enviar();
+  };
+  const enviar = async () => {
+    if (enviando) return;
+    enviando = true;
+    clearTimeout(reintento);
+    for (let seguidos = 0; pendientes.length;) {
+      const p = pendientes[0];
+      let r;
+      try { r = await srv(p.funcion, p.id, p.llave, ...p.datos); } catch (e) { r = { error: 'conexion' }; }
+      if (r.error === 'conexion' || r.error === 'ocupado') {
+        if (++seguidos < 3) { await espera(1500 * seguidos); continue; }
+        /* Lo de este jugador pasa al final para no frenar a los demás. */
+        pendientes = [...pendientes.filter(x => x.id !== p.id), ...pendientes.filter(x => x.id === p.id)];
+        avisarGuardado('Ahora no se puede guardar. Lo intentaremos otra vez dentro de un rato.');
+        reintento = setTimeout(enviar, 30000);
+        break;
+      }
+      seguidos = 0;
+      pendientes = pendientes.filter(x => x !== p);
+      memoria.guardar('pendientes', pendientes);
+      if (r.error) avisarGuardado('Esta partida no se ha podido guardar. Sal y vuelve a entrar con tu nombre y tus dibujos.');
+      else avisarGuardado('');
+      /* Puede estar jugando ya otra persona: solo se actualiza si es la misma y no le queda nada por mandar. */
+      if (r.jugador && jugador && jugador.id === p.id && !pendientes.some(x => x.id === p.id)) jugador = r.jugador;
+    }
+    enviando = false;
+  };
+  addEventListener('online', () => enviar());
+
+  let sonido = memoria.leer('sonido', true);
+  let acabaFrase = null;
+  const callar = () => { if (window.speechSynthesis) speechSynthesis.cancel(); if (acabaFrase) acabaFrase(); };
+  /* Avisa cuando termina la frase, cuando otra la corta o, sin voz, enseguida. */
+  const decir = (texto, idioma) => new Promise(listo => {
+    callar();
+    if (!sonido || !window.speechSynthesis || !texto.trim()) return listo();
+    const lengua = idioma === 'en' ? 'en-GB' : 'es-ES';
+    const frase = new SpeechSynthesisUtterance(texto);
+    const voces = speechSynthesis.getVoices().map(v => [v, v.lang.replace('_', '-')]);
+    const voz = voces.find(v => v[1] === lengua) || voces.find(v => v[1].slice(0, 2) === lengua.slice(0, 2));
+    if (voz) frase.voice = voz[0];
+    frase.lang = lengua;
+    frase.rate = .9;
+    /* Hay dispositivos que no dicen cuándo acaban: por eso hay también un tiempo máximo, según lo larga que sea. */
+    const plazo = setTimeout(() => fin(), 2500 + texto.length * 110);
+    const fin = () => { clearTimeout(plazo); if (acabaFrase === fin) acabaFrase = null; frase.onend = frase.onerror = null; listo(); };
+    acabaFrase = fin;
+    frase.onend = frase.onerror = fin;
+    speechSynthesis.speak(frase);
+  });
+
+  /* ---------- Efectos: sonidos, cohete y confeti ---------- */
+  let audio = null;
+  const nota = tonos => {
+    if (!sonido) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === 'suspended') audio.resume();
+      tonos.forEach((hz, i) => {
+        const t = audio.currentTime + i * .1, o = audio.createOscillator(), g = audio.createGain();
+        o.type = 'triangle';
+        o.frequency.value = hz;
+        g.gain.setValueAtTime(.0001, t);
+        g.gain.exponentialRampToValueAtTime(.13, t + .015);
+        g.gain.exponentialRampToValueAtTime(.0001, t + .24);
+        o.connect(g).connect(audio.destination);
+        o.start(t);
+        o.stop(t + .26);
+      });
+    } catch (e) {}
+  };
+  document.addEventListener('click', e => { if (e.target.closest('button')) nota([620]); }, true);
+
+  const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* El animal de quien juega viaja en cohete hasta el planeta elegido. */
+  let volando = false;
+  const volar = async (id, llegar) => {
+    if (volando) return;
+    if (quieto()) return llegar();
+    volando = true;
+    const destino = $('#planetas [data-id="' + id + '"] svg'), d = destino.getBoundingClientRect();
+    const x0 = innerWidth / 2 - 60, y0 = innerHeight, x1 = d.left + d.width / 2 - 60, y1 = d.top + d.height / 2 - 90;
+    const giro = Math.atan2(x1 - x0, y0 - y1) * 57.3;
+    const c = document.createElement('div');
+    c.id = 'cohete';
+    c.innerHTML = svg(`<path class="llama" d="M44 138q-6 26 16 42 22-16 16-42Z" fill="#ffd23f"/><path d="M34 92 8 138l32-10ZM86 92l26 46-32-10Z" fill="#e8543f"/>
+      <path d="M60 2Q100 44 84 138H36Q20 44 60 2Z" fill="#fff6e3"/><path d="M60 2Q80 22 86 48H34Q40 22 60 2Z" fill="#e8543f"/>
+      <circle cx="60" cy="80" r="25" fill="#17808a"/><svg x="39" y="59" width="42" height="42" viewBox="0 0 100 100">${AVATARES[jugador.avatar]}</svg>`, '0 0 120 180');
+    document.body.append(c);
+    nota([260, 330, 390, 520, 660]);
+    const fin = (a, plazo) => Promise.race([a.finished, new Promise(s => setTimeout(s, plazo))]);
+    await fin(c.animate([
+      { transform: `translate(${x0}px, ${y0}px)` },
+      { transform: `translate(${x0}px, ${y0 - 200}px)`, offset: .35 },
+      { transform: `translate(${x1}px, ${y1}px) rotate(${giro}deg) scale(.35)` }
+    ], { duration: 1100, easing: 'ease-in', fill: 'forwards' }), 1500);
+    c.remove();
+    await fin(destino.animate([{ transform: 'none' }, { transform: 'scale(1.3)' }], { duration: 220, easing: 'ease-out' }), 500);
+    volando = false;
+    if ($('#planetas')) llegar();
+  };
+
+  const confeti = cuantos => {
+    if (quieto()) return;
+    const colores = ['#ffd23f', '#e8543f', '#5fb04a', '#ee6f9d', '#fff6e3'];
+    for (let i = 0; i < cuantos; i++) {
+      const p = document.createElement('div');
+      p.className = 'papel';
+      p.innerHTML = svg(`<path d="${ESTRELLA}" fill="${colores[i % 5]}"/>`);
+      document.body.append(p);
+      const a = Math.random() * 6.28, r = 160 + Math.random() * innerWidth * .4, x = Math.cos(a) * r, y = Math.sin(a) * r * .6;
+      const vuelo = p.animate([
+        { transform: 'scale(.2)', opacity: 1 },
+        { transform: `translate(${x}px, ${y - 60}px) rotate(260deg) scale(1.2)`, opacity: 1, offset: .5 },
+        { transform: `translate(${x * 1.1}px, ${y + 260}px) rotate(620deg) scale(.7)`, opacity: 0 }
+      ], { duration: 1500 + Math.random() * 900, easing: 'ease-out', fill: 'forwards' });
+      vuelo.onfinish = () => p.remove();
+    }
+  };
+
+  /* ---------- La estrella que va por la pantalla ---------- */
+  const mascota = $('#mascota');
+  const FRASES = ['¡Hola!', '¿Jugamos?', '¡Qué cosquillas!', '¡Tú puedes!', '¡Vamos a por estrellas!', '¡Me encanta volar!'];
+  let lugar = null, paseo = 0, frase = -1;
+
+  /* Busca un hueco que no tape botones ni textos. */
+  const hueco = () => {
+    const t = mascota.offsetWidth;
+    const sitio = $('#sitio');
+    if (sitio && sitio.offsetWidth && (!lugar || Math.random() < .5)) {
+      const s = sitio.getBoundingClientRect();
+      const p = { x: s.left + (s.width - t) / 2, y: s.top + (s.height - t) / 2 };
+      if (!lugar || Math.hypot(p.x - lugar.x, p.y - lugar.y) > 40) return p;
+    }
+    const cosas = [...document.querySelectorAll('#barra button, #pantalla h1, #pantalla button, .hoja')].map(e => e.getBoundingClientRect());
+    for (let i = 0; i < 60; i++) {
+      const p = { x: 8 + Math.random() * (innerWidth - t - 16), y: 90 + Math.random() * (innerHeight - t - 130) };
+      if (cosas.every(c => p.x + t + 6 < c.left || p.x - 6 > c.right || p.y + t + 6 < c.top || p.y - 6 > c.bottom)) return p;
+    }
+    return null;
+  };
+
+  const poner = p => {
+    lugar = p;
+    mascota.style.transform = `translate(${p.x}px, ${p.y}px)`;
+    mascota.classList.toggle('izq', p.x < 130);
+    mascota.classList.toggle('der', p.x > innerWidth - 260);
+    mascota.classList.toggle('arriba', p.y < 170);
+  };
+
+  const estela = () => {
+    const m = mascota.getBoundingClientRect(), c = document.createElement('div');
+    c.className = 'chispa';
+    c.innerHTML = svg(`<path d="${ESTRELLA}" fill="#ffe99a"/>`);
+    document.body.append(c);
+    const en = `translate(${m.left + m.width / 2 - 10}px, ${m.top + m.height / 2 - 10}px)`;
+    c.animate([{ transform: en + ' scale(1.2)', opacity: 1 }, { transform: en + ' translateY(30px) scale(.2)', opacity: 0 }], { duration: 900, fill: 'forwards' }).onfinish = () => c.remove();
+  };
+
+  const pasear = () => {
+    clearTimeout(paseo);
+    const p = hueco(), antes = lugar;
+    /* Si no cabe en ningún sitio, se esconde para no molestar. */
+    mascota.style.visibility = p ? '' : 'hidden';
+    if (p) {
+      mascota.innerHTML = VEGA;
+      poner(p);
+      if (antes && !quieto()) {
+        const curva = { x: (antes.x + p.x) / 2, y: Math.max(20, Math.min(antes.y, p.y) - 90) };
+        const tiempo = 900 + Math.hypot(p.x - antes.x, p.y - antes.y) * 2.2;
+        const de = q => `translate(${q.x}px, ${q.y}px)`;
+        mascota.classList.add('viaja');
+        const chispas = setInterval(estela, 130);
+        const vuelo = mascota.animate([{ transform: de(antes) }, { transform: de(curva) + ' rotate(' + (p.x > antes.x ? 20 : -20) + 'deg)' }, { transform: de(p) }], { duration: tiempo, easing: 'ease-in-out' });
+        vuelo.onfinish = vuelo.oncancel = () => { clearInterval(chispas); mascota.classList.remove('viaja'); };
+      }
+    }
+    if (!quieto()) paseo = setTimeout(() => document.hidden || !$('#juego').hidden ? pasear.luego() : pasear(), 6500);
+  };
+  pasear.luego = () => { clearTimeout(paseo); paseo = setTimeout(() => document.hidden || !$('#juego').hidden ? pasear.luego() : pasear(), 2000); };
+
+  mascota.onclick = () => {
+    frase = (frase + 1) % FRASES.length;
+    mascota.innerHTML = VEGA + '<span>' + FRASES[frase] + '</span>';
+    decir(FRASES[frase]);
+    nota([784, 988]);
+    clearTimeout(paseo);
+    paseo = setTimeout(pasear, 3200);
+  };
+  addEventListener('resize', () => { mascota.getAnimations().forEach(a => a.cancel()); lugar = null; pasear(); });
+
+  /* ---------- Pantallas ---------- */
+  let jugador = null;
+  const INVITADO = () => ({ invitado: true, nombre: 'Invitado', avatar: 'invitado', estrellas: 0, apps: {}, recientes: [] });
+
+  const estrellasDe = (aciertos, fallos) => {
+    const parte = aciertos ? aciertos / (aciertos + fallos) : 0;
+    return !(aciertos + fallos) ? 0 : parte >= .85 ? 3 : parte >= .6 ? 2 : 1;
+  };
+  /* Suma una partida aquí mismo, sin esperar al servidor, que hace las mismas cuentas. */
+  const sumar = d => {
+    if (jugador.recientes.some(p => p.id === d.id)) return;
+    const antes = estado(d.app), estrellas = estrellasDe(d.aciertos, d.fallos);
+    const racha = d.aciertos && d.fallos <= 1 ? (antes.nivel === d.nivel ? antes.racha || 0 : 0) + 1 : 0;
+    jugador = { ...jugador, estrellas: jugador.estrellas + estrellas,
+      apps: { ...jugador.apps, [d.app]: { veces: antes.veces + 1, mejor: Math.max(antes.mejor, estrellas), nivel: d.nivel, racha } },
+      recientes: [{ ...d, estrellas, fecha: new Date().toISOString() }, ...jugador.recientes].slice(0, 40) };
+  };
+  /* Quien entra trae lo guardado más lo que esta tableta aún no ha podido mandar. */
+  const ponerJugador = (j, clave) => {
+    jugador = j;
+    recordar(j, clave);
+    pendientes.forEach(p => {
+      if (p.id !== j.id) return;
+      p.llave = j.llave;
+      if (p.funcion === 'guardarPartida') sumar(p.datos[0]);
+    });
+    memoria.guardar('pendientes', pendientes);
+    enviar();
+  };
+
+  const pintar = (html, acciones, opciones = {}) => {
+    $('#pantalla').innerHTML = `<div class="centro">${html}</div>`;
+    $('#pantalla').scrollTop = 0;
+    $('#barra').innerHTML =
+      (opciones.atras ? `<button class="redondo" id="atras" aria-label="Volver">${svg(ICONOS.atras)}</button>` : '') +
+      (jugador ? `<button id="quien" aria-label="Mis estrellas">${svg(AVATARES[jugador.avatar])}<span>${esc(jugador.nombre)}</span><span class="cuenta">${estrella(true)}${jugador.estrellas}</span></button>` : '') +
+      `<div class="hueco"></div>
+       <button class="redondo" id="sonido" aria-label="${sonido ? 'Quitar la voz' : 'Poner la voz'}">${svg(sonido ? ICONOS.sonido : ICONOS.silencio)}</button>
+       <button class="redondo" id="mayores" aria-label="Zona de mayores">${svg(ICONOS.mayores)}</button>`;
+    if (opciones.atras) $('#atras').onclick = opciones.atras;
+    if (jugador) $('#quien').onclick = verLogros;
+    $('#mayores').onclick = () => puertaMayores();
+    $('#sonido').onclick = e => {
+      sonido = !sonido;
+      memoria.guardar('sonido', sonido);
+      const boton = e.currentTarget;
+      boton.innerHTML = svg(sonido ? ICONOS.sonido : ICONOS.silencio);
+      boton.setAttribute('aria-label', sonido ? 'Quitar la voz' : 'Poner la voz');
+      sonido ? decir('Voz puesta') : callar();
+    };
+    for (const [selector, accion] of Object.entries(acciones))
+      document.querySelectorAll('#pantalla ' + selector).forEach(b => { b.onclick = () => accion(b.dataset.id, b); });
+    pasear();
+    if (opciones.voz) decir(opciones.voz);
+  };
+
+  const verInicio = () => {
+    jugador = null;
+    const ficha = (id, clase, dibujo, texto) => `<button class="ficha ${clase}" data-id="${esc(id)}">${svg(AVATARES[dibujo])}${esc(texto)}</button>`;
+    pintar(`<div id="sitio"></div><h1>¿Quién va a jugar?</h1>
+      <div class="fila">${conocidos.map(c => ficha(c.id, 'conocido', AVATARES[c.avatar] ? c.avatar : 'invitado', c.nombre)).join('')}
+      ${ficha('', 'nuevo', 'nuevo', 'Soy nuevo o nueva')}${ficha('', 'tengo', 'llave', 'Ya tengo nombre')}${ficha('', 'invitado', 'invitado', 'Invitado')}</div>`, {
+      '.conocido': async id => {
+        const c = conocidos.find(x => x.id === id);
+        const r = await conEspera(() => srv('continuar', c.id, c.llave));
+        if (r.jugador) return empezar(r.jugador);
+        if (r.error === 'no_encontrado') { olvidar(id); pedirSecreto(c.nombre); }
+        avisar(mensaje(r.error));
+      },
+      '.nuevo': () => pedirPermiso(),
+      '.tengo': () => pedirNombre('', false),
+      '.invitado': () => { jugador = INVITADO(); verMapa(true); }
+    });
+  };
+
+  const avisar = texto => {
+    let p = $('#pantalla .aviso');
+    if (!p) {
+      p = document.createElement('p');
+      p.className = 'aviso';
+      p.style.cssText = 'background:#fff6e3;padding:10px 22px;border-radius:24px';
+      $('#pantalla .centro').append(p);
+    }
+    p.textContent = texto;
+    decir(texto);
+  };
+
+  const empezar = (j, clave) => { ponerJugador(j, clave); verMapa(true); };
+
+  /* Una cuenta que no sale en ningún reto, para que solo pase una persona mayor. */
+  const cuentaMayores = () => {
+    const a = 12 + Math.floor(Math.random() * 8), b = 6 + Math.floor(Math.random() * 4);
+    return { texto: `¿cuánto es ${a} por ${b}?`, vale: () => Number($('#nombre').value) === a * b };
+  };
+
+  /* Crear un jugador guarda datos de un menor: antes tiene que aceptarlo su madre, padre o tutor. */
+  const pedirPermiso = () => {
+    const cuenta = cuentaMayores();
+    pintar(`<form class="hoja" id="permiso"><h1>Llama a una persona mayor</h1><div class="texto">
+      <p><b>Para mayores.</b> Al crear un jugador se guardan su nombre o mote, su animal, los dibujos de su clave (cifrados) y sus partidas. Ni apellidos, ni edad, ni correo.</p>
+      <p>Lo guarda @ohcnehc, creador de esta aplicación, en una hoja de cálculo privada de Google, para que pueda seguir donde lo dejó y para saber cuánto se juega. Podéis borrarlo todo cuando queráis en la zona de mayores.</p>
+      <p>Si sois su madre, padre o tutor legal y dais permiso, resolved: ${cuenta.texto}</p></div>
+      <input id="nombre" aria-label="Resultado" inputmode="numeric" maxlength="3" autocomplete="off"><p class="aviso" role="alert"></p>
+      <div class="fila"><button class="boton">Doy permiso</button><button type="button" class="boton claro" id="sinpermiso">Jugar como invitado</button></div></form>`, {
+      '#sinpermiso': () => { jugador = INVITADO(); verMapa(true); }
+    }, { atras: verInicio, voz: 'Para crear tu jugador, llama a una persona mayor' });
+    $('#permiso').onsubmit = e => {
+      e.preventDefault();
+      cuenta.vale() ? pedirNombre('', true) : ($('.aviso').textContent = 'No es correcto.');
+    };
+  };
+
+  const pedirNombre = (nombre, esNuevo) => {
+    pintar(`<form class="hoja" id="alta"><h1>${esNuevo ? '¿Cómo te llamas?' : '¿Cuál es tu nombre?'}</h1>
+      <input id="nombre" aria-label="Nombre" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false" value="${esc(nombre)}">
+      ${esNuevo ? '<p>Un mote también vale. No pongas los apellidos.</p>' : ''}
+      <p class="aviso" role="alert"></p><button class="boton">Seguir</button></form>`, {}, { atras: verInicio, voz: esNuevo ? '¿Cómo te llamas?' : 'Escribe tu nombre' });
+    $('#nombre').focus();
+    $('#alta').onsubmit = async e => {
+      e.preventDefault();
+      const n = $('#nombre').value.trim().replace(/\s+/g, ' ');
+      if (!/^\p{L}[\p{L}\p{N} ]{1,11}$/u.test(n)) return avisar(mensaje('nombre_no_valido'));
+      if (!esNuevo) return pedirSecreto(n);
+      const r = await conEspera(() => srv('nombreLibre', n));
+      if (r.libre) return elegirAvatar(n);
+      if (r.error) return avisar(mensaje(r.error));
+      $('#nombre').value = n.slice(0, 9).trim() + ' ' + (10 + Math.floor(Math.random() * 90));
+      avisar('Ese nombre ya lo usa alguien. ¿Te gusta este? También puedes escribir otro.');
+    };
+  };
+
+  const elegirAvatar = nombre => {
+    pintar(`<div class="hoja"><h1>Elige tu animal, ${esc(nombre)}</h1><div class="rejilla">${Object.keys(NOMBRES_AVATAR).map(a =>
+      `<button data-id="${a}" aria-label="${NOMBRES_AVATAR[a]}">${svg(AVATARES[a])}</button>`).join('')}</div></div>`, {
+      '.rejilla button': a => pedirSecreto(nombre, a)
+    }, { atras: () => pedirNombre(nombre, true), voz: 'Elige tu animal' });
+  };
+
+  /* Con avatar crea un jugador; con cambio pone una clave nueva; si no, entra con uno que ya existe. */
+  const pedirSecreto = (nombre, avatar, cambio) => {
+    const nueva = avatar || cambio;
+    let elegidos = [];
+    const titulo = nueva ? 'Elige tu clave: 4 dibujos' : 'Toca tus 4 dibujos secretos';
+    pintar(`<div class="hoja"><h1>${titulo}</h1><p>${nueva ? 'Con tu nombre y estos dibujos, <b>en este orden</b>, podrás entrar desde cualquier dispositivo.' : 'Son los de tu clave, en el mismo orden.'}</p><div class="huecos">${'<i></i>'.repeat(4)}</div>
+      <div class="rejilla seguida" style="--n:5">${Object.entries(DIBUJOS).map(([id, d]) => `<button data-id="${id}" aria-label="${d[0]}">${svg(d[1])}</button>`).join('')}
+      <button data-id="borrar" id="borrar" aria-label="Borrar el último">${svg('<path d="M34 22H90V78H34L8 50Z" fill="#e3d3b4"/><path d="M48 38 72 62M72 38 48 62" stroke="#12343b" stroke-width="8" stroke-linecap="round"/>')}</button></div>
+      <p class="aviso" role="alert"></p><button class="boton" id="listo" disabled>Listo</button></div>`, {
+      '.rejilla button': id => {
+        if (id === 'borrar') elegidos.pop();
+        else if (elegidos.length < 4) { elegidos.push(id); decir(DIBUJOS[id][0]); }
+        ver();
+      },
+      '#listo': async () => {
+        const r = await conEspera(() => cambio ? srv('cambiarClave', jugador.id, jugador.llave, elegidos) : avatar ? srv('crearJugador', nombre, avatar, elegidos, true) : srv('entrar', nombre, elegidos));
+        if (r.jugador && (nueva || r.claveNueva)) { ponerJugador(r.jugador, elegidos); return ensenarClave(elegidos); }
+        if (r.jugador) return empezar(r.jugador, elegidos);
+        if (r.error === 'nombre_ocupado') { pedirNombre(nombre, true); return avisar(mensaje(r.error)); }
+        if (!nueva) { elegidos = []; ver(); }
+        avisar(mensaje(r.error));
+      }
+    }, { atras: () => cambio ? verMayores() : avatar ? elegirAvatar(nombre) : pedirNombre(nombre, false), voz: nueva ? titulo + '. Te servirán para entrar siempre' : titulo });
+    const ver = () => {
+      document.querySelectorAll('.huecos i').forEach((h, i) => {
+        h.className = elegidos[i] ? 'lleno' : '';
+        h.innerHTML = elegidos[i] ? svg(DIBUJOS[elegidos[i]][1]) : '';
+      });
+      $('#listo').disabled = elegidos.length < 4;
+    };
+  };
+
+  /* Dibuja la tarjeta con la clave como una imagen, para poder guardarla. */
+  const hacerTarjeta = async clave => {
+    if (document.fonts) await Promise.all([document.fonts.load('600 60px Fredoka'), document.fonts.load('700 34px Andika')]).catch(() => {});
+    const lienzo = document.createElement('canvas');
+    lienzo.width = 1200;
+    lienzo.height = 760;
+    const c = lienzo.getContext('2d');
+    const caja = (x, y, an, al, color) => {
+      c.fillStyle = color;
+      c.beginPath();
+      c.moveTo(x + 40, y);
+      c.arcTo(x + an, y, x + an, y + al, 40);
+      c.arcTo(x + an, y + al, x, y + al, 40);
+      c.arcTo(x, y + al, x, y, 40);
+      c.arcTo(x, y, x + an, y, 40);
+      c.fill();
+    };
+    const texto = (t, x, y, fuente, color) => { c.font = fuente; c.fillStyle = color; c.fillText(t, x, y); };
+    const pegar = (dibujo, x, y, lado) => new Promise((bien, mal) => {
+      const i = new Image();
+      i.onload = () => { c.drawImage(i, x, y, lado, lado); bien(); };
+      i.onerror = mal;
+      i.src = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http:/' + '/www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 100 100">' + dibujo + '</svg>');
+    });
+    caja(0, 0, 1200, 760, '#0b4a56');
+    caja(40, 220, 1120, 400, '#fff6e3');
+    await pegar(AVATARES[jugador.avatar], 60, 30, 160);
+    c.textAlign = 'left';
+    texto('La clave de ' + jugador.nombre, 250, 135, '600 72px Fredoka, sans-serif', '#ffffff');
+    c.textAlign = 'center';
+    for (let i = 0; i < 4; i++) {
+      const x = 75 + i * 270;
+      caja(x, 250, 240, 240, '#ffffff');
+      await pegar(DIBUJOS[clave[i]][1], x + 25, 275, 190);
+      texto(i + 1, x + 120, 585, '600 70px Fredoka, sans-serif', '#12343b');
+    }
+    texto('Escribe el nombre y toca los dibujos en este orden', 600, 678, '700 34px Andika, sans-serif', '#ffffff');
+    texto('El planeta de Vega, by @ohcnehc for Vega', 600, 728, '700 26px Andika, sans-serif', '#ffd23f');
+    return lienzo.toDataURL('image/png');
+  };
+
+  const ensenarClave = async (clave, desdeMayores) => {
+    const imagen = await conEspera(() => hacerTarjeta(clave));
+    const dibujos = clave.map(s => DIBUJOS[s][0]).join(', ');
+    const guardada = typeof imagen === 'string';
+    pintar(`<div class="hoja"><h1>Esta es tu clave, ${esc(jugador.nombre)}</h1>
+      ${guardada ? `<img id="tarjeta" src="${imagen}" alt="Clave: ${dibujos}">` : `<div class="huecos">${clave.map(s => `<i class="lleno">${svg(DIBUJOS[s][1])}</i>`).join('')}</div>`}
+      <p><b>Para mayores:</b> guardad esta tarjeta. Hará falta para entrar desde otra tablet, móvil u ordenador. ${guardada ? 'También podéis mantener el dedo sobre la imagen para guardarla, o hacerle una foto.' : 'Hacedle una foto.'}</p>
+      <div class="fila">${guardada ? `<a class="boton claro" id="bajarla" download="clave-${esc(jugador.nombre)}.png" href="${imagen}">Guardar la tarjeta</a>` : ''}
+      <button class="boton" id="hecho">${desdeMayores ? 'Volver' : 'Ya la he guardado'}</button></div></div>`, {
+      '#hecho': () => desdeMayores ? verMayores() : verMapa(true)
+    }, { voz: 'Esta es tu clave: ' + dibujos + '. Pide a un mayor que la guarde.' });
+  };
+
+  const verMapa = saludar => {
+    const pregunta = '¿Qué reto eliges?';
+    pintar(`<h1>${pregunta}</h1><div id="planetas">${CATALOGO.materias.map(m => {
+      const apps = CATALOGO.apps.filter(a => a.materia === m.id), n = apps.length;
+      return `<button data-id="${esc(m.id)}" class="${n ? '' : 'pronto'}">${planeta(m.id)}<span class="nombre">${esc(m.nombre)}${n === 1 ? trio(estado(apps[0].id).mejor) : `<small>${n ? n + ' retos' : 'Muy pronto'}</small>`}</span></button>`;
+    }).join('')}</div>`, {
+      '#planetas button': id => {
+        const m = CATALOGO.materias.find(x => x.id === id);
+        CATALOGO.apps.some(a => a.materia === id) ? volar(id, () => entrarEn(m)) : (nota([330, 260]), decir(m.nombre + '. Muy pronto'));
+      }
+    }, { atras: verInicio, voz: (saludar ? '¡Hola' + (jugador.invitado ? '' : ', ' + jugador.nombre) + '! ' : '') + pregunta });
+  };
+
+  const estado = id => jugador.apps[id] || { veces: 0, mejor: 0, nivel: 1 };
+
+  /* Con un solo reto se entra directamente; con varios se elige. */
+  const retosDe = m => CATALOGO.apps.filter(a => a.materia === m.id);
+  const entrarEn = m => retosDe(m).length === 1 ? jugar(retosDe(m)[0], m) : verMateria(m);
+
+  const verMateria = m => {
+    pintar(`<h1>${esc(m.nombre)}</h1><div class="fila apps">${retosDe(m).map(a =>
+      `<button class="ficha" data-id="${esc(a.id)}">${planeta(m.id)}${esc(a.nombre)}${a.libre ? `<small>${esc(a.lema || '')}</small>` : trio(estado(a.id).mejor)}</button>`).join('')}</div>`, {
+      '.ficha': id => jugar(CATALOGO.apps.find(a => a.id === id), m)
+    }, { atras: () => verMapa(), voz: m.nombre });
+  };
+
+  /* ---------- Aplicaciones: cada una vive aislada en su propio marco ---------- */
+  let partida = null, anuncio = Promise.resolve();
+
+  /* vuelta: cuántas veces se ha empezado ya ese reto y nivel desde que se abrió la página. Con semilla sirve para no repetir ejercicios. */
+  const vueltas = {}, semilla = 1 + Math.floor(Math.random() * 1e6);
+  const documento = html => {
+    const cual = partida.app.id + estado(partida.app.id).nivel;
+    vueltas[cual] = (vueltas[cual] ?? -1) + 1;
+    const datos = JSON.stringify({ vuelta: vueltas[cual], semilla, veces: estado(partida.app.id).veces, app: partida.app.id, jugador: jugador.invitado ? '' : jugador.nombre, nivel: estado(partida.app.id).nivel }).replace(/</g, '\\u003c');
+    return '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">' +
+      '<link rel="stylesheet" href="' + $('link').href + '">' +
+      '<style>*{box-sizing:border-box}html,body{height:100%;margin:0}body{background:#fff1d6;color:#12343b;font:20px/1.4 Andika,sans-serif;touch-action:manipulation;user-select:none;-webkit-user-select:none}button{cursor:pointer;color:inherit}</style>' +
+      '<script>window.Vega=Object.assign(' + datos + ',{decir:(texto,idioma)=>new Promise(listo=>{const n=Math.random();addEventListener("message",function oir(e){if(e.source===parent&&e.data&&e.data.dicho===n){removeEventListener("message",oir);listo()}});parent.postMessage({vega:"decir",n,texto,idioma},"*")}),terminar:r=>parent.postMessage({vega:"terminar",aciertos:r.aciertos,fallos:r.fallos},"*")})<\/script>' +
+      '</head><body>' + html + '</body></html>';
+  };
+
+  const abiertas = {};
+  const jugar = async (app, materia) => {
+    if (!abiertas[app.id]) {
+      const r = await conEspera(() => srv('abrirApp', app.id));
+      if (r.error) return avisar(mensaje(r.error));
+      abiertas[app.id] = r.html;
+    }
+    srv('anotarApertura', app.id).catch(() => {});
+    partida = { app, materia, html: abiertas[app.id] };
+    arrancar();
+  };
+
+  /* El nivel solo cambia cuando alguien toca un botón. Cambiarlo empieza una partida nueva. */
+  const cambiarNivel = nivel => {
+    const id = partida.app.id;
+    jugador.apps[id] = { ...estado(id), nivel, racha: 0 };
+    if (!jugador.invitado) encolar('ponerNivel', id, nivel);
+    anuncio = decir('Nivel ' + nivel);
+    arrancar();
+  };
+
+  const arrancar = () => {
+    const caja = $('#juego'), nivel = estado(partida.app.id).nivel;
+    partida.id = Math.random().toString(36).slice(2, 14);
+    partida.acabada = false;
+    caja.innerHTML = `<header><button class="redondo" id="salir" aria-label="Salir del reto">${svg(ICONOS.atras)}</button><h2>${esc(partida.app.nombre)}</h2>
+      ${partida.app.niveles > 1 ? `<div class="nivel"><button id="bajar" aria-label="Bajar de nivel" ${nivel === 1 ? 'disabled' : ''}>−</button><span>Nivel ${nivel}</span><button id="subir" aria-label="Subir de nivel" ${nivel === partida.app.niveles ? 'disabled' : ''}>+</button></div>` : ''}<span class="marca">by @ohcnehc for Vega</span></header>`;
+    const marco = document.createElement('iframe');
+    marco.title = partida.app.nombre;
+    marco.setAttribute('sandbox', 'allow-scripts');
+    /* Con el foco dentro, en PC se puede responder con el teclado. */
+    marco.onload = () => marco.focus();
+    marco.srcdoc = documento(partida.html);
+    caja.append(marco);
+    caja.hidden = false;
+    /* El Lienzo libre no se guarda: salir pide un segundo toque para no perder el dibujo sin querer. */
+    let seguro = 0;
+    $('#salir').onclick = () => {
+      if (!partida.app.libre || Date.now() - seguro < 5000) return salir();
+      const esta = seguro = Date.now();
+      $('#juego h2').textContent = 'Toca otra vez para salir';
+      decir('Si sales, se borra ' + (partida.app.obra || 'lo que has hecho') + '. Toca otra vez la flecha para salir');
+      setTimeout(() => { if (partida && seguro === esta && $('#juego h2')) $('#juego h2').textContent = partida.app.nombre; }, 5000);
+    };
+    if ($('#bajar')) {
+      $('#bajar').onclick = () => cambiarNivel(nivel - 1);
+      $('#subir').onclick = () => cambiarNivel(nivel + 1);
+    }
+  };
+
+  const salir = () => {
+    callar();
+    $('#juego').hidden = true;
+    $('#juego').innerHTML = '';
+    const m = partida.materia;
+    partida = null;
+    retosDe(m).length === 1 ? verMapa() : verMateria(m);
+  };
+
+  const acabar = (aciertos, fallos) => {
+    partida.acabada = true;
+    const app = partida.app, antes = estado(app.id);
+    const parte = aciertos ? aciertos / (aciertos + fallos) : 0, estrellas = estrellasDe(aciertos, fallos);
+    const titulo = estrellas === 3 ? '¡Fantástico!' : estrellas === 2 ? '¡Muy bien!' : '¡Buen intento!';
+    /* Solo se sugiere subir tras tres rondas seguidas con un fallo como mucho. Si no se acepta, se esperan otras tres. */
+    const racha = aciertos && fallos <= 1 ? (antes.racha || 0) + 1 : 0;
+    const propuesto = racha && racha % 3 === 0 ? Math.min(antes.nivel + 1, app.niveles) : parte < .5 ? Math.max(antes.nivel - 1, 1) : antes.nivel;
+    const propuesta = propuesto > antes.nivel ? '¿Subimos al nivel ' + propuesto + '?' : propuesto < antes.nivel ? '¿Bajamos al nivel ' + propuesto + '?' : '';
+    const fin = document.createElement('div');
+    fin.id = 'fin';
+    fin.innerHTML = `<div class="centro"><h1>${titulo}</h1>${trio(estrellas)}<p id="guardado" role="status" style="color:#fff;text-align:center;font-weight:700"></p><div id="hucha"></div>
+      <div class="fila">${propuesta ? `<button class="boton" id="proponer" disabled>${propuesta}</button>` : ''}<button class="boton ${propuesta ? 'claro' : ''}" id="otra" disabled>Otra vez</button><button class="boton claro" id="volver" disabled>Volver</button></div></div>`;
+    $('#juego').append(fin);
+    nota([523, 659, 784, 1047]);
+    confeti(estrellas * 14);
+    $('#otra').onclick = arrancar;
+    $('#volver').onclick = salir;
+    if (propuesta) $('#proponer').onclick = () => cambiarNivel(propuesto);
+    const voz = decir(titulo + ' ' + propuesta);
+
+    /* Recompensa: las estrellas de esta ronda pueden traer un cromo nuevo. */
+    const total = jugador.estrellas + estrellas, cromos = cromosCon(total);
+    const premiar = () => {
+      if (cromos > cromosCon(total - estrellas)) {
+        const [nombre, dibujo] = CROMOS[cromos - 1];
+        $('#hucha').innerHTML = `<div id="premio">${svg(dibujo)}<span>¡Cromo nuevo!<br>${nombre}</span></div>`;
+        Promise.all([voz, espera(1500)]).then(() => { if (!fin.isConnected) return; nota([660, 880, 1100, 1320]); confeti(16); decir('¡Has ganado un cromo! ' + nombre); });
+      } else if (cromos < CROMOS.length) {
+        const faltan = 3 + 6 * cromos - total;
+        $('#hucha').innerHTML = `<p class="falta">${faltan === 1 ? 'Te falta 1 estrella' : 'Te faltan ' + faltan + ' estrellas'} para el próximo cromo</p>`;
+      }
+    };
+    premiar();
+    const datos = { id: partida.id, app: app.id, nivel: antes.nivel, aciertos, fallos };
+    sumar(datos);
+    jugador.invitado ? srv('partidaInvitado', datos).catch(() => {}) : encolar('guardarPartida', datos);
+    /* Un momento de pausa para ver las estrellas y que un toque suelto no se las salte. */
+    setTimeout(() => {
+      if (!fin.isConnected) return;
+      fin.querySelectorAll('button').forEach(b => { b.disabled = false; });
+      $('#otra').focus();
+    }, 1200);
+  };
+
+  addEventListener('message', e => {
+    const marco = $('#juego iframe');
+    if (!marco || e.source !== marco.contentWindow || !e.data || !partida || partida.acabada) return;
+    /* El reto empieza a hablar cuando se ha acabado de decir "Nivel 2", y se le avisa cuando termina cada frase. */
+    if (e.data.vega === 'decir') anuncio.then(() => marco.isConnected && decir(String(e.data.texto).slice(0, 300), e.data.idioma))
+      .then(() => marco.contentWindow && marco.contentWindow.postMessage({ dicho: e.data.n }, '*'));
+    if (e.data.vega === 'terminar') {
+      const n = v => Math.min(999, Math.max(0, Math.floor(Number(v)) || 0));
+      acabar(n(e.data.aciertos), n(e.data.fallos));
+    }
+  });
+
+  /* ---------- Historial y zona de mayores ---------- */
+  const verLogros = () => {
+    const app = id => CATALOGO.apps.find(a => a.id === id) || { nombre: 'Reto antiguo' };
+    const cuando = f => new Date(f).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+    const cromos = cromosCon(jugador.estrellas);
+    const album = CROMOS.map((c, i) => i < cromos ? `<button data-id="${i}" aria-label="${c[0]}">${svg(c[1])}</button>` : '<div aria-label="Cromo por conseguir">?</div>').join('');
+    pintar(`<div class="hoja"><h1>Mis estrellas: ${jugador.estrellas}</h1><h2>Mi álbum: ${cromos} de ${CROMOS.length}</h2><div class="album">${album}</div>${jugador.invitado
+      ? '<p>Has entrado como invitado. Cuando salgas, estas estrellas y cromos no se guardan.</p>'
+      : jugador.recientes.length
+        ? `<ul class="lista">${jugador.recientes.map(p => `<li><div><b>${esc(app(p.app).nombre)}</b><br><span>${esc(cuando(p.fecha))}. Nivel ${p.nivel}. ${p.aciertos} de ${p.aciertos + p.fallos} ${esc(app(p.app).medida || 'a la primera')}.</span></div>${trio(p.estrellas)}</li>`).join('')}</ul>`
+        : '<p>Todavía no has jugado. ¡Elige un reto y gana tu primera estrella!</p>'}</div>`, { '.album button': i => decir(CROMOS[i][0]) }, { atras: () => verMapa(), voz: jugador.estrellas === 1 ? 'Tienes una estrella' : 'Tienes ' + (jugador.estrellas || 'cero') + ' estrellas' });
+  };
+
+  const volver = () => jugador ? verMapa() : verInicio();
+
+  const puertaMayores = () => {
+    const cuenta = cuentaMayores();
+    pintar(`<form class="hoja" id="puerta"><h1>Zona de mayores</h1><p>Para entrar, resuelve: ${cuenta.texto}</p>
+      <input id="nombre" aria-label="Resultado" inputmode="numeric" maxlength="3" autocomplete="off"><p class="aviso" role="alert"></p><button class="boton">Entrar</button></form>`, {}, { atras: volver });
+    $('#puerta').onsubmit = e => {
+      e.preventDefault();
+      cuenta.vale() ? verMayores() : ($('.aviso').textContent = 'No es correcto.');
+    };
+  };
+
+  const verMayores = () => {
+    const j = jugador && !jugador.invitado ? jugador : null;
+    pintar(`<div class="hoja"><h1>Zona de mayores</h1><div class="texto">
+      <p><b>Qué se guarda.</b> El nombre o mote, el animal, los dibujos secretos cifrados y las partidas: fecha, aciertos, fallos, nivel y estrellas. Y la fecha en que una persona mayor dio permiso. También se cuenta cuántas veces se abre cada reto, sin saber quién lo abre.</p>
+      <p><b>Qué no se pide.</b> Ni apellidos, ni edad, ni correo, ni fotos. Es mejor usar un mote.</p>
+      <p><b>Dónde está.</b> En una hoja de cálculo privada de @ohcnehc, creador de esta aplicación, que la usa para ver cuánto se juega. Este dispositivo recuerda además quién ha jugado en ella y su clave, para poder verla aquí.</p>
+      <p><b>Invitado.</b> No deja historial.</p>
+      ${j ? '' : '<p><b>Borrar un jugador.</b> Entra con ese jugador y vuelve a esta zona.</p>'}
+      <p><b>Dibujos.</b> Los animales y objetos de los retos de naturaleza son de Noto Emoji, © Google, con licencia Apache 2.0 (apache.org/licenses/LICENSE-2.0), simplificados.</p>
+      <p><b>Dudas.</b> Escribid a @ohcnehc en Instagram. Versión ${VERSION}.</p></div>
+      ${j ? `<div class="fila">${claveDe(j.id) ? '<button class="boton" id="verclave">Ver la clave</button>' : ''}<button class="boton claro" id="cambiarla">Cambiar la clave</button><button class="boton claro" id="quitar">Quitar a ${esc(j.nombre)} de este dispositivo</button><button class="boton rojo" id="borrarlo">Borrar a ${esc(j.nombre)} y su historial</button></div><p class="aviso" role="alert"></p>` : ''}</div>`, {
+      '#verclave': () => ensenarClave(claveDe(j.id), true),
+      '#cambiarla': () => pedirSecreto(j.nombre, '', true),
+      '#quitar': () => { olvidar(j.id); verInicio(); },
+      '#borrarlo': async (_, boton) => {
+        if (!boton.dataset.seguro) { boton.dataset.seguro = 1; boton.textContent = 'Toca otra vez para borrar para siempre'; return; }
+        const r = await conEspera(() => srv('borrarJugador', j.id, j.llave));
+        if (r.error) return avisar(mensaje(r.error));
+        olvidar(j.id);
+        pendientes = pendientes.filter(p => p.id !== j.id);
+        memoria.guardar('pendientes', pendientes);
+        verInicio();
+      }
+    }, { atras: volver });
+  };
+
+  $('#sello').innerHTML = VEGA + '<span>by @ohcnehc for Vega</span>';
+  $('#cargando').innerHTML = VEGA;
+  $('#puntos').innerHTML = Array.from({ length: 46 }, (_, i) =>
+    `<circle cx="${(i * 197 + 40) % 1200}" cy="${(i * 83 + 30) % 520}" r="${1.5 + i % 3}" opacity="${.35 + (i % 4) * .15}" style="animation-delay:-${i % 7}s"/>`).join('');
+  verInicio();
+  enviar();
+  srv('anotarVisita').catch(() => {});
+}
+</script>
+</body>
+</html>
